@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Schach-Wächter</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #16161d; color: #ececf1; font: 16px/1.45 system-ui, -apple-system, Roboto, sans-serif; }
+    .app { max-width: 540px; margin: 0 auto; padding: 18px 16px 30px; }
+    h1 { font-size: 22px; margin: 4px 0 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .box { background: #22222c; border-radius: 12px; padding: 10px 12px; }
+    .box b { display: block; font-size: 24px; }
+    .box span { font-size: 11px; color: #9a9aab; text-transform: uppercase; letter-spacing: .05em; }
+    .score b { color: #ffd166; }
+    .card { background: #22222c; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card.warn { background: #3a2430; border: 1px solid #b5485f; }
+    .card.ok { background: #1f3326; border: 1px solid #3c8f57; }
+    .card h2 { font-size: 16px; margin: 0 0 6px; }
+    .card p, .card ol { margin: 6px 0; font-size: 14px; color: #c9c9d6; }
+    .card ol { padding-left: 20px; }
+    .bar { height: 10px; background: #2f2f3b; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+    .bar i { display: block; height: 100%; background: #6c4bb5; transition: width .4s; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+    .stepper { display: flex; align-items: center; gap: 10px; }
+    .stepper button { width: 38px; height: 38px; border-radius: 10px; border: 0; background: #2f2f3b; color: #fff; font-size: 20px; }
+    .stepper b { min-width: 34px; text-align: center; font-size: 18px; }
+    input[type=checkbox] { width: 22px; height: 22px; accent-color: #6c4bb5; }
+    .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 600; margin-top: 8px; }
+    .primary { background: #6c4bb5; color: #fff; } .ghost { background: #2a2a35; color: #ececf1; }
+    .small { font-size: 12px; color: #8a8a9b; text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>♟️ Schach-Wächter</h1>
+
+    <div id="setup" class="card warn" hidden>
+      <h2>⚠️ Noch nicht eingeschaltet</h2>
+      <p>Damit die App merkt, wann du auf Instagram bist, musst du sie einmal als <b>Eingabehilfe</b> (Bedienungshilfe) erlauben:</p>
+      <ol>
+        <li>Unten auf <b>„Eingabehilfe öffnen“</b> tippen.</li>
+        <li><b>Installierte Apps</b> (oder „Installierte Dienste“) → <b>Schach-Wächter</b> → einschalten.</li>
+        <li>Ist der Schalter <b>grau / gesperrt</b>? Dann zuerst auf <b>„App-Info öffnen“</b>, oben rechts auf <b>⋮</b> und
+          <b>„Eingeschränkte Einstellungen zulassen“</b> wählen. Danach Schritt 1 und 2 wiederholen.</li>
+      </ol>
+      <button class="btn primary" onclick="Android.openAccessibilitySettings()">Eingabehilfe öffnen</button>
+      <button class="btn ghost" onclick="Android.openAppInfo()">App-Info öffnen</button>
+    </div>
+
+    <div id="running" class="card ok" hidden>
+      <h2 id="runTitle">✅ Wächter ist aktiv</h2>
+      <p id="timeText">–</p>
+      <div class="bar"><i id="timeBar" style="width:0"></i></div>
+    </div>
+
+    <div class="grid">
+      <div class="box score"><span>Punkte</span><b id="score">–</b></div>
+      <div class="box"><span>Stufe</span><b id="level" style="font-size:16px;padding-top:6px">–</b></div>
+      <div class="box"><span>Serie / Rekord</span><b id="streak">–</b></div>
+      <div class="box"><span>Richtig / Falsch</span><b id="rf">–</b></div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span>Aufgabe alle … Minuten Instagram</span>
+        <div class="stepper"><button id="minus">−</button><b id="interval">5</b><button id="plus">+</button></div>
+      </div>
+      <div class="row"><span>Wächter aktiv</span><input id="enabled" type="checkbox"></div>
+    </div>
+
+    <button class="btn primary" onclick="Android.train()">Jetzt trainieren</button>
+    <button id="reset" class="btn ghost">Punkte zurücksetzen</button>
+
+    <p class="small">Aufgaben: lichess.org Puzzle-Datenbank (CC0) · Die App liest keine Inhalte,
+      sie erkennt nur, welche App gerade offen ist.</p>
+  </main>
+  <script type="module" src="home.js"></script>
+</body>
+</html>

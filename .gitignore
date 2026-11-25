@@ -1,1 +1,4 @@
 schach-waechter.zip
+android/build/
+android/.tools/
+android/*.keystore

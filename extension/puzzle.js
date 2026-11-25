@@ -188,7 +188,8 @@ async function succeed() {
   if (MODE === 'lock') {
     $('banner').textContent = '🎉 Gelöst! Instagram wird wieder freigegeben …';
     await sleep(1500);
-    await save({ locked: false, usedSeconds: 0 });
+    if (window.Android) window.Android.unlock(); // Android-App
+    else await save({ locked: false, usedSeconds: 0 });
   } else if (MODE === 'web') {
     const { intervalMin } = await load({ intervalMin: 5 });
     const until = Date.now() + intervalMin * 60000;

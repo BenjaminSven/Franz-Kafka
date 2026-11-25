@@ -60,8 +60,9 @@ kannst du direkt zurück.
 Zusätzlich hilfreich: In **Bildschirmzeit → App-Limits** Instagram auf z. B. 5 Minuten setzen –
 dann schmeißt dich das iPhone raus und du landest beim nächsten Öffnen wieder beim Rätsel.
 
-> **Android:** Gleiches Prinzip z. B. mit der App *Tasker* oder *MacroDroid*
-> (Auslöser „App geöffnet: Instagram“ → Aktion „Website öffnen“).
+> **Android (Samsung usw.):** Dafür gibt es eine **eigene App**, die Instagram wirklich alle
+> 5 Minuten unterbricht → siehe [`android/README.md`](android/README.md) und
+> `android/Schach-Waechter.apk`.
 
 Hinweis: Am Handy werden Punkte im Browser gespeichert (getrennt von den Punkten am Computer).
 
@@ -78,6 +79,7 @@ Hinweis: Am Handy werden Punkte im Browser gespeichert (getrennt von den Punkten
 | `extension/popup.html/.js` | Statistik & Einstellungen |
 | `extension/puzzles.json` | 8.122 Aufgaben (Lichess, CC0) |
 | `index.html` | Weiterleitung für GitHub Pages |
+| `android/` | Android-App (APK, Quellcode, Build-Skript) |
 
 ## Lizenzen / Danke
 
