@@ -1,0 +1,75 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: #16161d; color: #ececf1;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+.app { max-width: 540px; margin: 0 auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 10px; }
+.app > * { flex-shrink: 0; }
+.top { display: grid; grid-template-columns: 1.2fr 1.6fr 1fr; gap: 8px; }
+.stat { background: #22222c; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; }
+.stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #9a9aab; }
+.stat .value { font-size: 22px; font-weight: 700; }
+.stat .value.small { font-size: 15px; padding-top: 5px; }
+.stat.score .value { color: #ffd166; }
+.banner { margin: 0; background: #2d2340; border: 1px solid #6c4bb5; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.banner button { margin-left: 6px; }
+.info { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.prompt { font-size: 17px; font-weight: 600; }
+.meta { font-size: 12px; color: #9a9aab; text-align: right; }
+
+.board-wrap { position: relative; width: 100%; aspect-ratio: 1; }
+.board {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  border-radius: 8px; overflow: hidden; touch-action: none;
+  box-shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+.sq { position: relative; }
+.sq.light { background: #f0d9b5; }
+.sq.dark  { background: #b58863; }
+.sq.last::before, .sq.sel::before, .sq.hint::before, .sq.bad::before, .sq.good::before, .sq.check::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+}
+.sq.last::before  { background: rgba(155, 199, 0, .41); }
+.sq.sel::before   { background: rgba(20, 85, 30, .5); }
+.sq.hint::before  { background: rgba(60, 140, 255, .55); animation: pulse 1s infinite alternate; }
+.sq.bad::before   { background: rgba(220, 40, 40, .6); }
+.sq.good::before  { background: rgba(40, 200, 90, .55); }
+.sq.check::before { background: radial-gradient(circle, rgba(255,0,0,.9) 0%, rgba(231,0,0,.5) 30%, rgba(169,0,0,0) 70%); }
+@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
+.sq.dot::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%;
+  transform: translate(-50%, -50%); border-radius: 50%; background: rgba(20, 85, 30, .45); pointer-events: none;
+}
+.sq.dot.occ::after { width: 100%; height: 100%; background: none; border-radius: 0;
+  box-shadow: inset 0 0 0 5px rgba(20, 85, 30, .5); }
+.coord { position: absolute; font-size: 10px; font-weight: 700; pointer-events: none; }
+.coord.rank { top: 2px; left: 3px; }
+.coord.file { bottom: 1px; right: 3px; }
+.sq.light .coord { color: #b58863; } .sq.dark .coord { color: #f0d9b5; }
+
+.pc { position: absolute; inset: 0; background-size: cover; z-index: 1; pointer-events: none; }
+.pc.anim { transition: transform .22s ease; }
+.drag-ghost { position: fixed; pointer-events: none; z-index: 10; background-size: cover; }
+.pc.dragging { opacity: .3; }
+
+.delta {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 44px; font-weight: 800; padding: 6px 22px; border-radius: 14px;
+  background: rgba(0,0,0,.7); z-index: 5; animation: pop .35s ease;
+}
+.delta.plus { color: #5be37d; } .delta.minus { color: #ff6b6b; }
+@keyframes pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+
+.message { margin: 0; min-height: 22px; text-align: center; font-weight: 600; }
+.message.ok { color: #5be37d; } .message.err { color: #ff6b6b; }
+
+.actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn.primary { background: #6c4bb5; color: #fff; }
+.btn.primary:hover { background: #7d5bd0; }
+.btn.ghost { background: #2a2a35; color: #ececf1; }
+.btn:disabled { opacity: .4; cursor: default; }
+.credits { margin: 2px 0 0; font-size: 10px; color: #5f5f70; text-align: center; }

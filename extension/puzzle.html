@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Schach-Wächter</title>
+  <link rel="stylesheet" href="pieces.css">
+  <link rel="stylesheet" href="puzzle.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="stat score"><span class="label">Punkte</span><span id="score" class="value">–</span></div>
+      <div class="stat"><span class="label">Stufe</span><span id="level" class="value small">–</span></div>
+      <div class="stat"><span class="label">Serie</span><span id="streak" class="value">0</span></div>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <section class="info">
+      <div id="prompt" class="prompt">Lade Aufgabe …</div>
+      <div id="meta" class="meta"></div>
+    </section>
+
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+      <div id="delta" class="delta" hidden></div>
+    </div>
+
+    <p id="message" class="message"></p>
+
+    <footer class="actions">
+      <button id="hint" class="btn ghost">💡 Tipp (halbe Punkte)</button>
+      <button id="next" class="btn primary" hidden>Nächste Aufgabe</button>
+    </footer>
+    <p class="credits">Aufgaben: lichess.org Puzzle-Datenbank (CC0)</p>
+  </main>
+  <script type="module" src="puzzle.js"></script>
+</body>
+</html>

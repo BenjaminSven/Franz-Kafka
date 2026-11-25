@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { width: 290px; margin: 0; padding: 14px; background: #16161d; color: #ececf1;
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    h1 { font-size: 16px; margin: 0 0 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .box { background: #22222c; border-radius: 10px; padding: 7px 9px; }
+    .box b { display: block; font-size: 19px; }
+    .box span { font-size: 11px; color: #9a9aab; text-transform: uppercase; letter-spacing: .05em; }
+    .score b { color: #ffd166; }
+    .bar { height: 8px; background: #2a2a35; border-radius: 4px; overflow: hidden; margin: 4px 0 2px; }
+    .bar i { display: block; height: 100%; background: #6c4bb5; }
+    label { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+    input[type=number] { width: 60px; background: #22222c; color: inherit; border: 1px solid #3a3a48; border-radius: 6px; padding: 4px; }
+    button { width: 100%; border: 0; border-radius: 9px; padding: 9px; font: inherit; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .primary { background: #6c4bb5; color: #fff; } .ghost { background: #2a2a35; color: #ececf1; }
+    small { color: #9a9aab; }
+  </style>
+</head>
+<body>
+  <h1>♟️ Schach-Wächter</h1>
+  <div class="grid">
+    <div class="box score"><span>Punkte</span><b id="score">–</b></div>
+    <div class="box"><span>Stufe</span><b id="level" style="font-size:14px;padding-top:4px">–</b></div>
+    <div class="box"><span>Serie / Rekord</span><b id="streak">–</b></div>
+    <div class="box"><span>Richtig / Falsch</span><b id="rf">–</b></div>
+  </div>
+  <small id="timeText">–</small>
+  <div class="bar"><i id="timeBar" style="width:0"></i></div>
+  <label>Aufgabe alle … Minuten <input id="interval" type="number" min="1" max="120"></label>
+  <label>Aktiv <input id="enabled" type="checkbox"></label>
+  <button id="train" class="primary">Jetzt trainieren</button>
+  <button id="reset" class="ghost">Punkte zurücksetzen</button>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

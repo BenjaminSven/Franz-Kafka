@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Schach-Wächter für Instagram",
+  "version": "1.0.0",
+  "description": "Alle 5 Minuten auf Instagram musst du eine Schach-Taktikaufgabe lösen. Punkte steigen und fallen, die Schwierigkeit passt sich an.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Schach-Wächter" },
+  "content_scripts": [
+    {
+      "matches": ["*://*.instagram.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["puzzle.html", "puzzle.css", "puzzle.js", "store.js", "pieces.css", "puzzles.json", "lib/chess.js"],
+      "matches": ["*://*.instagram.com/*"]
+    }
+  ]
+}
