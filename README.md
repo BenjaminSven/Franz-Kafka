@@ -1,5 +1,7 @@
 # ♟️ Schach-Wächter – Taktikaufgaben statt Endlos-Scrollen
 
+![Vorschau](vorschau.png)
+
 Alle **5 Minuten**, die du auf Instagram verbringst, wird Instagram gesperrt und du musst eine
 **Schach-Taktikaufgabe** lösen. Erst nach einer richtigen Lösung geht's weiter.
 
