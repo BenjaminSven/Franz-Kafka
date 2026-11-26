@@ -1,7 +1,7 @@
 # ♟️ Schach-Wächter für Android (Samsung & Co.)
 
 Eine echte Android-App: Alle **5 Minuten**, die Instagram offen ist, schiebt sich eine
-Schach-Taktikaufgabe über Instagram. Erst nach einer **richtigen Lösung** kommst du zurück.
+Schach-Taktikaufgabe über Instagram. Erst nach **zwei richtigen Lösungen** kommst du zurück.
 Punktesystem und Aufgaben sind dieselben wie in der Chrome-Version (8.122 Lichess-Aufgaben,
 Schwierigkeit passt sich an deinen Punktestand an).
 

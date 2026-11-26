@@ -5,6 +5,7 @@ import { load, save, isExtension, STATS_DEFAULTS, levelName } from './store.js';
 const K = 32;              // max. Punkte pro Aufgabe (wie beim Elo-System)
 const MIN_SCORE = 400;
 const SEEN_MEMORY = 400;   // so viele zuletzt gesehene Aufgaben nicht wiederholen
+const REQUIRED = 2;        // so viele richtige Lösungen braucht es, um Instagram freizuschalten
 const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') || (isExtension ? 'train' : 'web'); // lock | train | web
 
@@ -52,9 +53,11 @@ async function init() {
     }
   }
   if (MODE === 'lock') {
+    const { lockProgress } = await load({ lockProgress: 0 });
     const b = $('banner');
     b.hidden = false;
-    b.textContent = '⏰ Zeit für eine Pause von Instagram: Löse die Aufgabe, um weiterzumachen.';
+    b.textContent = `⏰ Zeit für eine Pause von Instagram: Löse ${REQUIRED} Aufgaben richtig, um weiterzumachen.` +
+      (lockProgress > 0 ? ` (${lockProgress} von ${REQUIRED} geschafft)` : '');
   }
   nextPuzzle();
 }
@@ -185,8 +188,22 @@ async function succeed() {
   await finishCommon(delta, true);
   setMessage(usedHint ? 'Gelöst (mit Tipp)!' : pickPraise(), 'ok');
 
+  if (MODE === 'lock' || MODE === 'web') {
+    const progress = (await load({ lockProgress: 0 })).lockProgress + 1;
+    if (progress < REQUIRED) {
+      await save({ lockProgress: progress });
+      $('banner').hidden = false;
+      $('banner').textContent = `👍 ${progress} von ${REQUIRED} geschafft – noch ${REQUIRED - progress}!`;
+      $('next').hidden = true;
+      await sleep(1800);
+      nextPuzzle();
+      return;
+    }
+    await save({ lockProgress: 0 });
+  }
+
   if (MODE === 'lock') {
-    $('banner').textContent = '🎉 Gelöst! Instagram wird wieder freigegeben …';
+    $('banner').textContent = `🎉 ${REQUIRED} von ${REQUIRED} gelöst! Instagram wird wieder freigegeben …`;
     await sleep(1500);
     if (window.Android) window.Android.unlock(); // Android-App
     else await save({ locked: false, usedSeconds: 0 });
@@ -209,7 +226,7 @@ async function fail() {
   setMessage('Leider falsch. Hier ist die Lösung:', 'err');
   if (MODE === 'lock') {
     const b = $('banner');
-    b.textContent = '❌ Falsch – du brauchst eine richtige Lösung, um weiterzumachen. Die nächste Aufgabe wird etwas leichter.';
+    b.textContent = `❌ Falsch – du brauchst insgesamt ${REQUIRED} richtige Lösungen. Die nächste Aufgabe wird etwas leichter.`;
   }
   await showSolution();
 }
