@@ -40,7 +40,8 @@ Bildschirminhalte und hat keine Internet-Berechtigung.
 - Gezählt wird nur, solange Instagram (oder Instagram Lite) offen **und der Bildschirm an** ist.
 - Nach Ablauf erscheint das Rätsel über Instagram. Mit „Zurück“ landest du auf dem Startbildschirm,
   nicht in Instagram. Öffnest du Instagram wieder, ist das Rätsel sofort wieder da.
-- Falsche Lösung → Punkte weg, Lösung wird gezeigt, nächste (leichtere) Aufgabe.
+- Fehler → Punkte weg, die richtige Figur wird blau markiert und du probierst weiter. Mit Fehler gelöste
+  Aufgaben zählen nicht für die 2 nötigen Lösungen.
 - Instagram im Handy-**Browser** wird nicht erkannt, nur die App.
 
 ## Selbst bauen

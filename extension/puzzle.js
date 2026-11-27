@@ -34,7 +34,7 @@ const boardEl = $('board');
 let stats, puzzles;
 let game, puzzle, solution, step, orientation, playerColor;
 let selected = null, lastMove = null, hintSq = null, marks = {};
-let busy = false, finished = false, usedHint = false;
+let busy = false, finished = false, usedHint = false, penalized = false, moveMistakes = 0, hintTo = null;
 
 init();
 
@@ -44,6 +44,11 @@ async function init() {
   renderStats();
   $('next').onclick = () => nextPuzzle();
   $('hint').onclick = showHint;
+  soundOn = (await load({ soundOn: true })).soundOn;
+  const sb = $('sound');
+  const paintSound = () => { sb.textContent = soundOn ? '🔊' : '🔇'; sb.title = soundOn ? 'Ton aus' : 'Ton an'; };
+  paintSound();
+  sb.onclick = async () => { soundOn = !soundOn; paintSound(); await save({ soundOn }); };
   setupInput();
 
   if (MODE === 'web') {
@@ -97,14 +102,13 @@ function nextPuzzle() {
   // Der erste Zug ist der Zug des Gegners, danach bist du dran.
   playerColor = game.turn() === 'w' ? 'b' : 'w';
   orientation = playerColor;
-  selected = null; lastMove = null; hintSq = null; marks = {};
-  finished = false; usedHint = false; busy = true;
+  selected = null; lastMove = null; hintSq = null; hintTo = null; marks = {};
+  finished = false; usedHint = false; penalized = false; moveMistakes = 0; busy = true;
 
   $('next').hidden = true;
   $('hint').hidden = false; $('hint').disabled = true;
   $('delta').hidden = true;
-  setMessage('');
-  $('prompt').textContent = playerColor === 'w' ? '⚪ Weiß am Zug – finde den besten Zug' : '⚫ Schwarz am Zug – finde den besten Zug';
+  setFeedback('turn');
   $('meta').textContent = `Schwierigkeit ${puzzle.rating}`;
   render();
 
@@ -124,9 +128,14 @@ function playUci(uci, animate) {
   const fromEl = animate ? pieceEl(from) : null;
   const move = game.move({ from, to, promotion });
   lastMove = [from, to];
+  moveSound(move);
   if (fromEl) return animateMove(fromEl, from, to).then(render);
   render();
   return Promise.resolve();
+}
+
+function moveSound(move) {
+  sound(move && move.captured ? 'Capture' : 'Move');
 }
 
 function animateMove(el, from, to) {
@@ -145,32 +154,56 @@ function tryUserMove(from, to) {
   if (piece.type === 'p' && (to[1] === '8' || to[1] === '1')) {
     promotion = (expected && expected.slice(0, 4) === from + to && expected[4]) || 'q';
   }
+  const prevLast = lastMove;
   let move;
   try { move = game.move({ from, to, promotion }); } catch { return false; } // illegaler Zug
-  selected = null; hintSq = null; lastMove = [from, to];
+  selected = null; lastMove = [from, to];
 
   const correct = uciOf(move) === expected || game.isCheckmate();
   if (!correct) {
     marks = { [to]: 'bad' };
     render();
     busy = true;
-    setTimeout(() => { game.undo(); fail(); }, 600);
+    sound('Error');
+    setTimeout(() => { game.undo(); lastMove = prevLast; onMistake(); }, 550);
     return true;
   }
+  moveSound(move);
+  hintSq = null; hintTo = null; moveMistakes = 0;
   step++;
   marks = { [to]: 'good' };
   render();
   if (step >= solution.length || game.isCheckmate()) { succeed(); return true; }
   busy = true;
-  setMessage('Richtig! Weiter …', 'ok');
+  setFeedback('good');
   setTimeout(async () => {
     marks = {};
     await playUci(solution[step], true);
     step++;
     busy = false;
-    setMessage('');
   }, 450);
   return true;
+}
+
+// Fehler: Punkte abziehen (einmal pro Aufgabe), Zug zurücknehmen, Figur blau markieren.
+async function onMistake() {
+  moveMistakes++;
+  marks = {};
+  hintSq = solution[step].slice(0, 2);
+  hintTo = moveMistakes >= 2 ? solution[step].slice(2, 4) : null;
+  busy = false;
+  render();
+  setFeedback('fail');
+  if (!penalized) {
+    penalized = true;
+    const delta = -Math.max(1, Math.round(K * expected(stats.score, puzzle.rating)));
+    stats.score = Math.max(MIN_SCORE, stats.score + delta);
+    stats.streak = 0;
+    stats.failed += 1;
+    await save(stats);
+    renderStats();
+    showDelta(delta);
+  }
 }
 
 // ---------- Punkte ----------
@@ -178,15 +211,36 @@ function expected(score, rating) { return 1 / (1 + Math.pow(10, (rating - score)
 
 async function succeed() {
   finished = true;
+  $('hint').hidden = true;
+  stats.seen = [...stats.seen, puzzle.id].slice(-SEEN_MEMORY);
+  showInfo();
+
+  if (penalized) {
+    // Mit Fehler gelöst: keine Pluspunkte, zählt nicht für die Freischaltung.
+    await save(stats);
+    sound('Confirmation');
+    setFeedback('doneWithMistake');
+    if (MODE === 'lock' || MODE === 'web') {
+      await sleep(2200);
+      nextPuzzle();
+    } else {
+      $('next').hidden = false;
+    }
+    return;
+  }
+
   const E = expected(stats.score, puzzle.rating);
-  let delta = Math.max(1, Math.round(K * (1 - E) * (usedHint ? 0.5 : 1)));
+  const delta = Math.max(1, Math.round(K * (1 - E) * (usedHint ? 0.5 : 1)));
   stats.score += delta;
   stats.streak += 1;
   stats.solved += 1;
   stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
   stats.bestScore = Math.max(stats.bestScore, stats.score);
-  await finishCommon(delta, true);
-  setMessage(usedHint ? 'Gelöst (mit Tipp)!' : pickPraise(), 'ok');
+  await save(stats);
+  renderStats();
+  showDelta(delta);
+  sound('GenericNotify');
+  setFeedback('win');
 
   if (MODE === 'lock' || MODE === 'web') {
     const progress = (await load({ lockProgress: 0 })).lockProgress + 1;
@@ -194,7 +248,6 @@ async function succeed() {
       await save({ lockProgress: progress });
       $('banner').hidden = false;
       $('banner').textContent = `👍 ${progress} von ${REQUIRED} geschafft – noch ${REQUIRED - progress}!`;
-      $('next').hidden = true;
       await sleep(1800);
       nextPuzzle();
       return;
@@ -207,59 +260,30 @@ async function succeed() {
     await sleep(1500);
     if (window.Android) window.Android.unlock(); // Android-App
     else await save({ locked: false, usedSeconds: 0 });
-  } else if (MODE === 'web') {
+    return;
+  }
+  if (MODE === 'web') {
     const { intervalMin } = await load({ intervalMin: 5 });
     const until = Date.now() + intervalMin * 60000;
     await save({ unlockedUntil: until });
     showFreeBanner(until);
   }
+  $('next').hidden = false;
 }
 
-async function fail() {
-  finished = true;
-  const E = expected(stats.score, puzzle.rating);
-  const delta = -Math.max(1, Math.round(K * E));
-  stats.score = Math.max(MIN_SCORE, stats.score + delta);
-  stats.streak = 0;
-  stats.failed += 1;
-  await finishCommon(delta, false);
-  setMessage('Leider falsch. Hier ist die Lösung:', 'err');
-  if (MODE === 'lock') {
-    const b = $('banner');
-    b.textContent = `❌ Falsch – du brauchst insgesamt ${REQUIRED} richtige Lösungen. Die nächste Aufgabe wird etwas leichter.`;
-  }
-  await showSolution();
-}
-
-async function finishCommon(delta, won) {
-  stats.seen = [...stats.seen, puzzle.id].slice(-SEEN_MEMORY);
-  await save(stats);
-  renderStats();
+function showDelta(delta) {
   const d = $('delta');
   d.textContent = (delta > 0 ? '+' : '') + delta;
-  d.className = 'delta ' + (won ? 'plus' : 'minus');
+  d.className = 'delta ' + (delta > 0 ? 'plus' : 'minus');
   d.hidden = false;
-  setTimeout(() => { d.hidden = true; }, 1600);
-  $('hint').hidden = true;
-  const themes = puzzle.themes.filter(t => SHOWN_THEMES.has(t)).map(t => THEMES[t]);
-  $('meta').innerHTML = `Schwierigkeit ${puzzle.rating}${themes.length ? ' · ' + themes.slice(0, 3).join(', ') : ''}<br>` +
-    `<a href="https://lichess.org/training/${puzzle.id}" target="_blank" rel="noopener" style="color:#9a9aab">auf lichess ansehen</a>`;
-  if (!(won && MODE === 'lock')) $('next').hidden = false;
+  clearTimeout(showDelta.t);
+  showDelta.t = setTimeout(() => { d.hidden = true; }, 1400);
 }
 
-async function showSolution() {
-  busy = true;
-  for (; step < solution.length; step++) {
-    const uci = solution[step];
-    hintSq = null;
-    marks = { [uci.slice(0, 2)]: 'hint' };
-    render();
-    await sleep(500);
-    marks = {};
-    await playUci(uci, true);
-    await sleep(450);
-  }
-  busy = false;
+function showInfo() {
+  const themes = puzzle.themes.filter(t => SHOWN_THEMES.has(t)).map(t => THEMES[t]);
+  $('meta').innerHTML = `Schwierigkeit ${puzzle.rating}${themes.length ? ' · ' + themes.slice(0, 3).join(', ') : ''}<br>` +
+    `<a href="https://lichess.org/training/${puzzle.id}" target="_blank" rel="noopener">auf lichess ansehen</a>`;
 }
 
 function showHint() {
@@ -267,8 +291,51 @@ function showHint() {
   usedHint = true;
   hintSq = solution[step].slice(0, 2);
   $('hint').disabled = true;
-  setMessage('Tipp: Diese Figur ist dran.', '');
   render();
+}
+
+// ---------- Rückmeldung (wie bei lichess) ----------
+function setFeedback(kind) {
+  const side = playerColor === 'w' ? 'Weiß' : 'Schwarz';
+  const f = $('feedback');
+  const icon = $('fbIcon'), title = $('fbTitle'), sub = $('fbSub');
+  f.className = 'feedback ' + kind;
+  icon.className = 'fb-icon';
+  if (kind === 'turn') {
+    icon.className = 'fb-icon pc ' + playerColor + 'k';
+    icon.textContent = '';
+    title.textContent = 'Du bist am Zug';
+    sub.textContent = `Finde den besten Zug für ${side}.`;
+  } else if (kind === 'good') {
+    icon.textContent = '✓';
+    title.textContent = 'Bester Zug!';
+    sub.textContent = 'Weiter so …';
+  } else if (kind === 'fail') {
+    icon.textContent = '✗';
+    title.textContent = 'Das ist nicht der Zug!';
+    sub.textContent = hintTo ? 'Ziehe die blaue Figur auf das blaue Feld.' : 'Tipp: Die blau markierte Figur muss ziehen.';
+  } else if (kind === 'win') {
+    icon.textContent = '✓';
+    title.textContent = usedHint ? 'Gelöst (mit Tipp)!' : pickPraise();
+    sub.textContent = 'Aufgabe gelöst.';
+  } else if (kind === 'doneWithMistake') {
+    icon.textContent = '✓';
+    title.textContent = 'Geschafft – aber mit Fehler';
+    sub.textContent = MODE === 'train' ? 'Keine Pluspunkte für diese Aufgabe.' : 'Zählt nicht – es kommt eine neue Aufgabe.';
+  }
+}
+
+// ---------- Sound ----------
+const SOUNDS = {};
+let soundOn = true;
+function sound(name) {
+  if (!soundOn) return;
+  try {
+    const a = (SOUNDS[name] ||= new Audio(`sounds/${name}.mp3`));
+    a.currentTime = 0;
+    a.volume = 0.7;
+    a.play().catch(() => {});
+  } catch { /* egal */ }
 }
 
 const PRAISE = ['Stark! 💪', 'Richtig! 🎯', 'Sehr gut! ♟️', 'Genau so! ✅', 'Brillant! ✨'];
@@ -280,11 +347,6 @@ function renderStats() {
   $('streak').textContent = stats.streak + (stats.streak >= 3 ? ' 🔥' : '');
 }
 
-function setMessage(text, cls) {
-  const m = $('message');
-  m.textContent = text;
-  m.className = 'message ' + (cls || '');
-}
 
 // ---------- Brett ----------
 const FILES = 'abcdefgh';
@@ -313,7 +375,7 @@ function render() {
     d.dataset.sq = sq;
     if (lastMove && lastMove.includes(sq)) d.classList.add('last');
     if (selected === sq) d.classList.add('sel');
-    if (hintSq === sq) d.classList.add('hint');
+    if (hintSq === sq || hintTo === sq) d.classList.add('hint');
     if (checkSq === sq) d.classList.add('check');
     if (marks[sq]) d.classList.add(marks[sq]);
     const p = game.get(sq);

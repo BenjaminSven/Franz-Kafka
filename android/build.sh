@@ -28,6 +28,8 @@ python3 buildtools/axml.py src/main/AndroidManifest.xml "$OUT/apk/AndroidManifes
 EXT="$ROOT/../extension"
 cp "$EXT"/puzzle.html "$EXT"/puzzle.js "$EXT"/puzzle.css "$EXT"/store.js "$EXT"/pieces.css "$EXT"/puzzles.json "$OUT/apk/assets/web/"
 cp "$EXT"/lib/chess.js "$OUT/apk/assets/web/lib/"
+cp "$EXT"/board-brown.png "$OUT/apk/assets/web/"
+mkdir -p "$OUT/apk/assets/web/sounds" && cp "$EXT"/sounds/*.mp3 "$OUT/apk/assets/web/sounds/"
 cp src/main/assets-android/* "$OUT/apk/assets/web/"
 
 echo "4/5 APK packen"

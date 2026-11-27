@@ -12,10 +12,14 @@ Alle **5 Minuten**, die du auf Instagram verbringst, wird Instagram gesperrt und
 - Es kommt immer eine Aufgabe, deren Schwierigkeit **ungefähr deinem Punktestand** entspricht.
   → Mehr Punkte = schwerere Aufgaben, weniger Punkte = leichtere Aufgaben.
 - **Richtig gelöst:** Punkte kommen dazu (bis zu +32). Schwere Aufgabe → mehr Punkte.
-- **Falsch:** Punkte werden abgezogen (bis zu −32). Leichte Aufgabe vergeigt → mehr Abzug.
-  Danach wird dir die Lösung gezeigt und du bekommst eine neue Aufgabe.
+- **Fehler:** Punkte werden abgezogen (bis zu −32, einmal pro Aufgabe). Leichte Aufgabe vergeigt → mehr Abzug.
+  Der Zug wird zurückgenommen und die Figur, die ziehen muss, wird **blau markiert** – du darfst
+  weiterprobieren. Beim zweiten Fehler im selben Zug wird auch das **Zielfeld** blau.
+  Eine Aufgabe, die du erst nach einem Fehler schaffst, bringt keine Pluspunkte und zählt **nicht**
+  für die 2 nötigen Lösungen.
 - **Tipp** (zeigt die Figur, die ziehen muss) halbiert die Punkte für diese Aufgabe.
 - Serie 🔥, Rekord und Stufe (Einsteiger … Großmeister-Niveau) werden mitgezählt.
+- Aussehen und Zug-Sounds wie bei lichess (braunes Brett, cburnett-Figuren); Ton per 🔊 abschaltbar.
 
 Rechnung wie beim Elo-System: `Gewinn = 32 · (1 − E)`, `Verlust = 32 · E`, mit
 `E = 1 / (1 + 10^((Aufgabe − Punkte) / 400))`.
@@ -86,3 +90,4 @@ Hinweis: Am Handy werden Punkte im Browser gespeichert (getrennt von den Punkten
 - Aufgaben: [Lichess Puzzle-Datenbank](https://database.lichess.org/#puzzles), CC0
 - Zuglogik: [chess.js](https://github.com/jhlywa/chess.js), BSD-2-Clause (`extension/lib/chess.js.LICENSE`)
 - Figuren: „cburnett“ von Colin M.L. Burnett, CC BY-SA 3.0
+- Brett (`board-brown.png`) und Sounds (`extension/sounds/`): aus [lila](https://github.com/lichess-org/lila), AGPLv3+

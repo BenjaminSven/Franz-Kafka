@@ -13,27 +13,31 @@
       <div class="stat score"><span class="label">Punkte</span><span id="score" class="value">–</span></div>
       <div class="stat"><span class="label">Stufe</span><span id="level" class="value small">–</span></div>
       <div class="stat"><span class="label">Serie</span><span id="streak" class="value">0</span></div>
+      <button id="sound" class="sound" title="Ton">🔊</button>
     </header>
 
     <p id="banner" class="banner" hidden></p>
-
-    <section class="info">
-      <div id="prompt" class="prompt">Lade Aufgabe …</div>
-      <div id="meta" class="meta"></div>
-    </section>
 
     <div class="board-wrap">
       <div id="board" class="board"></div>
       <div id="delta" class="delta" hidden></div>
     </div>
 
-    <p id="message" class="message"></p>
+    <section id="feedback" class="feedback turn">
+      <div id="fbIcon" class="fb-icon"></div>
+      <div class="fb-text">
+        <div id="fbTitle" class="fb-title">Lade Aufgabe …</div>
+        <div id="fbSub" class="fb-sub"></div>
+      </div>
+    </section>
+
+    <div id="meta" class="meta"></div>
 
     <footer class="actions">
-      <button id="hint" class="btn ghost">💡 Tipp (halbe Punkte)</button>
+      <button id="hint" class="btn">💡 Tipp (halbe Punkte)</button>
       <button id="next" class="btn primary" hidden>Nächste Aufgabe</button>
     </footer>
-    <p class="credits">Aufgaben: lichess.org Puzzle-Datenbank (CC0)</p>
+    <p class="credits">Aufgaben: lichess.org Puzzle-Datenbank (CC0) · Figuren: cburnett · Brett &amp; Sounds: lichess (AGPL)</p>
   </main>
   <script type="module" src="puzzle.js"></script>
 </body>

@@ -14,13 +14,13 @@
   function buildOverlay() {
     const wrap = document.createElement('div');
     wrap.id = OVERLAY_ID;
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(10,10,14,.92);' +
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(22,21,18,.94);' +
       'display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);';
     const frame = document.createElement('iframe');
     frame.src = chrome.runtime.getURL('puzzle.html?mode=lock');
     frame.allow = 'autoplay';
     frame.style.cssText = 'width:min(560px,100vw);height:min(860px,100vh);border:0;border-radius:16px;' +
-      'background:#16161d;box-shadow:0 20px 60px rgba(0,0,0,.6);';
+      'background:#161512;box-shadow:0 20px 60px rgba(0,0,0,.6);';
     wrap.appendChild(frame);
     // Klicks/Scrollen nicht an Instagram durchreichen
     ['wheel', 'touchmove', 'keydown'].forEach(t => wrap.addEventListener(t, e => e.stopPropagation(), true));

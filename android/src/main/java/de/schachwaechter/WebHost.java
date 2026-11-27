@@ -22,7 +22,8 @@ final class WebHost {
         s.setDomStorageEnabled(true);
         s.setSupportZoom(false);
         s.setAllowFileAccess(false);
-        web.setBackgroundColor(0xff16161d);
+        s.setMediaPlaybackRequiresUserGesture(false); // Zug-Sounds
+        web.setBackgroundColor(0xff161512);
         web.addJavascriptInterface(bridge, "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -57,6 +58,7 @@ final class WebHost {
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".json")) return "application/json";
         if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".mp3")) return "audio/mpeg";
         return "application/octet-stream";
     }
 }

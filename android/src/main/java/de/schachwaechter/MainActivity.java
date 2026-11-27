@@ -11,8 +11,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(0xff16161d);
-        getWindow().setNavigationBarColor(0xff16161d);
+        getWindow().setStatusBarColor(0xff161512);
+        getWindow().setNavigationBarColor(0xff161512);
         web = WebHost.create(this, new Bridge(this));
         setContentView(web);
         web.loadUrl(WebHost.ORIGIN + "home.html");
