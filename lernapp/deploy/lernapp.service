@@ -1,0 +1,17 @@
+# systemd-Dienst: startet die Lern-App automatisch beim Hochfahren des Raspberry Pi.
+# Installation:  sudo cp deploy/lernapp.service /etc/systemd/system/ && sudo systemctl enable --now lernapp
+[Unit]
+Description=Lern-App (Lernplan, IServ, Goodnotes)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/lernapp
+ExecStart=/usr/bin/node --env-file=.env server/index.js
+Restart=always
+RestartSec=10
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

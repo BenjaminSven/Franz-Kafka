@@ -1,0 +1,26 @@
+{
+  "name": "lernapp",
+  "version": "0.1.0",
+  "description": "Lern-App: Lernplan aus Stundenplan, Arbeitsplan, IServ und Goodnotes",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "check": "node --check server/*.js && node --check public/app.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "express": "^5.3.0",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2",
+    "multer": "^2.5.0",
+    "pdf-lib": "^1.17.1",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "private": true
+}
