@@ -4,6 +4,7 @@ const main = $("#main");
 let S = null; // aktueller Zustand vom Server
 let draft = null; // Scan-Entwurf zum Prüfen
 let quiz = null; // laufende Karteikarten-Runde
+let grid = null; // Stundenplan-Raster beim Eintippen
 
 const WD = ["", "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const WD_LONG = ["", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
@@ -176,7 +177,7 @@ function viewToday() {
       <div class="muted">${WD_LONG[wday(t)]}, ${d.toLocaleDateString("de-DE", { day: "numeric", month: "long" })}</div></div>
       <button class="secondary" data-action="sync">🔄 Aktualisieren</button>
     </div>
-    ${setupNeeded ? `<div class="card" style="margin-top:16px"><b>Los geht's!</b><p class="muted">Scanne zuerst deinen Stundenplan und deinen Arbeitsplan ein – daraus wird dein Lernplan erstellt.</p><a class="btn" href="#einrichten">Jetzt einrichten</a></div>` : ""}
+    ${setupNeeded ? `<div class="card" style="margin-top:16px"><b>Los geht's!</b><p class="muted">Trag zuerst deinen Stundenplan und deine Arbeitszeiten ein (dauert ca. 10 Minuten) – daraus wird dein Lernplan erstellt.</p><a class="btn" href="#einrichten" data-action="setup-start">Jetzt einrichten</a></div>` : ""}
     <h2>Vertretungsplan</h2>
     ${substitutionsFor([t, addDays(t, 1)]) || `<div class="card muted small">${S.status.vertretung ? "Keine Änderungen für heute und morgen. ✅" : "Vertretungsplan noch nicht verbunden (siehe Mehr → Verbindungen)."}</div>`}
     ${S.exams.some((e) => e.date && daysUntil(e.date) >= 0) ? `<h2>Klausuren</h2>${examCountdowns()}` : ""}
@@ -239,12 +240,55 @@ function hwItem(h) {
   </div>`;
 }
 
+// Neue IServ-Mails. Ohne KI mit Vorschlag zum Übernehmen per Tipp.
+function inboxHtml() {
+  const mails = S.inbox.filter((m) => !m.handled || m.itemCount).slice(0, 10);
+  if (!mails.length) return "";
+  return `<h2>📧 Neue E-Mails</h2><div class="list">${mails
+    .map((m) => {
+      const sg = m.suggestion;
+      const what = sg?.type === "exam" ? "Klausur" : "Hausaufgabe";
+      return `<div class="item"><div class="grow">
+        <div class="title">${esc(m.subject)}</div>
+        <div class="muted small">${esc(m.from.replace(/<.*>/, ""))}${m.date ? " · " + esc(new Date(m.date).toLocaleDateString("de-DE")) : ""}</div>
+        <details class="small"><summary class="muted">Text</summary>${esc(m.summary)}</details>
+        ${sg ? `<div class="small" style="margin-top:4px">💡 Vorschlag: ${what}${sg.subject ? " in " + esc(sg.subject) : ""}${sg.date ? ", " + esc(niceDate(sg.date)) : ""}</div>` : ""}
+        ${!m.handled ? `<div class="row" style="margin-top:6px">
+          <button class="secondary" data-action="mail-take" data-id="${m.id}" data-type="homework">+ Hausaufgabe</button>
+          <button class="secondary" data-action="mail-take" data-id="${m.id}" data-type="exam">+ Klausur</button>
+          <button class="ghost" data-action="mail-done" data-id="${m.id}">Nichts zu tun</button></div>` : ""}
+      </div>${m.itemCount ? `<span class="chip ok">+${m.itemCount}</span>` : ""}</div>`;
+    })
+    .join("")}</div>`;
+}
+
+// Formular mit Vorschlag ausfüllen und hinscrollen
+function prefill(sg, type) {
+  const f = type === "exam" ? $("#examForm") : $("#hwForm");
+  if (!f) return;
+  if (sg.subject) {
+    if (![...f.subject.options].some((o) => o.value === sg.subject)) f.subject.add(new Option(sg.subject, sg.subject));
+    f.subject.value = sg.subject;
+  }
+  if (type === "exam") {
+    if (sg.date) f.date.value = sg.date;
+  } else {
+    if (sg.date) f.due.value = sg.date;
+    f.title.value = sg.title || "";
+  }
+  f.scrollIntoView({ behavior: "smooth", block: "center" });
+  f.closest(".card").style.outline = "2px solid var(--accent)";
+  setTimeout(() => (f.closest(".card").style.outline = ""), 2500);
+  toast("Bitte kurz prüfen und speichern");
+}
+
 function viewTasks() {
   const open = S.homework.filter((h) => !h.done).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
   const done = S.homework.filter((h) => h.done).slice(-10).reverse();
   const exams = [...S.exams].sort((a, b) => a.date.localeCompare(b.date));
   return `
     <h1>Aufgaben & Klausuren</h1>
+    ${inboxHtml()}
     <div class="grid2">
     <div>
       <h2>Hausaufgaben</h2>
@@ -283,11 +327,10 @@ function viewTasks() {
       </div>
       <h2>Nachricht einfügen</h2>
       <div class="card">
-        <p class="muted small" style="margin-top:0">Text von Lehrer, Messenger oder Tafelfoto-Notiz einfügen – die KI trägt Hausaufgaben, Klausuren und Termine automatisch ein.</p>
+        <p class="muted small" style="margin-top:0">Text von Lehrer oder Messenger einfügen – ${S.status.ai ? "die KI trägt Hausaufgaben, Klausuren und Termine automatisch ein." : "die App erkennt Fach, Datum und ob es eine Hausaufgabe oder Klausur ist, und füllt das Formular aus."}</p>
         <textarea id="importText" placeholder="z. B. „Bis Donnerstag bitte Aufgabe 4 bearbeiten. Die Klausur schreiben wir am 12.1. über Kapitel 3.“"></textarea>
-        <p><button data-action="import-text">✨ Auswerten</button></p>
+        <p><button data-action="import-text">${S.status.ai ? "✨ " : ""}Auswerten</button></p>
       </div>
-      ${S.inbox.length ? `<h2>Aus deinen E-Mails</h2><div class="list">${S.inbox.slice(0, 8).map((m) => `<div class="item"><div class="grow"><div class="title">${esc(m.subject)}</div><div class="muted small">${esc(m.summary)}</div></div>${m.itemCount ? `<span class="chip ok">+${m.itemCount}</span>` : ""}</div>`).join("")}</div>` : ""}
     </div>
     </div>`;
 }
@@ -297,6 +340,7 @@ after.aufgaben = () => {
     const f = e.target;
     busy(f.querySelector("button"), async () => {
       await api("/homework", { body: { subject: f.subject.value, title: f.title.value, due: f.due.value, minutes: Number(f.minutes.value) } });
+      await markMailHandled();
       toast("Hausaufgabe eingetragen und eingeplant");
       await refresh();
     });
@@ -307,11 +351,18 @@ after.aufgaben = () => {
     busy(f.querySelector("button"), async () => {
       const topics = f.topics.value.split(",").map((s) => s.trim()).filter(Boolean);
       await api("/exams", { body: { subject: f.subject.value, title: `Klausur ${f.subject.value}`, date: f.date.value, topics } });
+      await markMailHandled();
       toast("Klausur eingetragen – Lernplan angepasst");
       await refresh();
     });
   };
 };
+
+let pendingMail = null;
+async function markMailHandled() {
+  if (pendingMail) await api(`/inbox/${pendingMail}`, { method: "PATCH", body: { handled: true } });
+  pendingMail = null;
+}
 
 // ---------- Lernen: Karteikarten + Themen ----------
 function viewLearn() {
@@ -339,18 +390,29 @@ function viewLearn() {
     <h2>🧠 Karteikarten</h2>
     ${quizHtml}
     <div class="card">
+      <h3>Neue Karte</h3>
+      <form id="cardForm" class="form">
+        <div><label>Fach</label><select name="subject">${subjectOptions()}</select></div>
+        <div class="full"><label>Vorderseite (Frage)</label><input name="front" required placeholder="z. B. Was ist die Kettenregel?"></div>
+        <div class="full"><label>Rückseite (Antwort)</label><textarea name="back" required style="min-height:70px"></textarea></div>
+        <button>+ Karte speichern</button>
+      </form>
+    </div>
+    ${S.status.ai ? `<div class="card">
       <form id="genForm" class="form">
         <div><label>Fach</label><select name="subject" required>${subjects.map((s) => `<option>${esc(s)}</option>`).join("")}</select></div>
         <div><label>Anzahl</label><input type="number" name="count" value="10" min="3" max="30"></div>
-        <button ${S.status.ai ? "" : "disabled"}>✨ Karten aus Notizen erstellen</button>
+        <button>✨ Karten aus Notizen erstellen</button>
       </form>
-    </div>
+    </div>` : ""}
     <h2>📒 Unterrichtsthemen</h2>
-    <p class="muted small">Werden automatisch aus deinem Goodnotes-Backup gelesen. Du kannst auch eine PDF hochladen oder Themen selbst eintragen.</p>
-    <div class="card row">
+    <p class="muted small">${S.status.ai
+      ? "Werden automatisch aus deinem Goodnotes-Backup gelesen. Du kannst auch eine PDF hochladen oder Themen selbst eintragen."
+      : "Neue Seiten in deinen Goodnotes-Notizbüchern werden automatisch erkannt (Fach = Name des Notizbuchs) und im Lernplan zum Wiederholen eingeplant. Themen kannst du hier selbst ergänzen."}</p>
+    ${S.status.ai ? `<div class="card row">
       <input type="file" id="notesFile" accept="application/pdf" class="grow">
-      <button data-action="notes-upload" ${S.status.ai ? "" : "disabled"}>PDF auswerten</button>
-    </div>
+      <button data-action="notes-upload">PDF auswerten</button>
+    </div>` : ""}
     <div class="card">
       <form id="topicForm" class="form">
         <div><label>Fach</label><select name="subject" required>${subjectOptions()}</select></div>
@@ -370,7 +432,16 @@ function viewLearn() {
       .join("")}`;
 }
 after.karten = () => {
-  $("#genForm").onsubmit = (e) => {
+  $("#cardForm").onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    busy(f.querySelector("button"), async () => {
+      await api("/cards", { body: { subject: f.subject.value, front: f.front.value, back: f.back.value } });
+      toast("Karte gespeichert");
+      await refresh();
+    });
+  };
+  if ($("#genForm")) $("#genForm").onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
     busy(f.querySelector("button"), async () => {
@@ -414,7 +485,8 @@ function draftTable() {
     </div>`;
   }
   return `<div class="card">
-    <h3>Erkannter Arbeitsplan – bitte prüfen</h3>
+    <h3>${draft.manual ? "Arbeitszeiten eintragen" : "Erkannter Arbeitsplan – bitte prüfen"}</h3>
+    <p class="muted small" style="margin-top:0">Feste Schichten: Wochentag wählen. Einzelne Schichten: Datum eintragen.</p>
     ${draft.notes ? `<p class="muted small">ℹ️ ${esc(draft.notes)}</p>` : ""}
     <div class="tablewrap"><table><thead><tr><th>Datum</th><th>oder Wochentag</th><th>Von</th><th>Bis</th><th>Notiz</th><th></th></tr></thead><tbody>
     ${draft.rows
@@ -434,6 +506,62 @@ function draftTable() {
   </div>`;
 }
 
+// ---------- Stundenplan-Raster (kostenlos eintippen) ----------
+const fmt = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const COMMON = ["Mathematik", "Deutsch", "Englisch", "Biologie", "Chemie", "Physik", "Geschichte", "PGW", "Geographie", "Informatik", "Spanisch", "Französisch", "Latein", "Kunst", "Musik", "Sport", "Religion", "Philosophie", "Theater", "Seminar"];
+
+function buildGrid() {
+  const periods = (S.settings.periods || []).map((p) => ({ ...p }));
+  const cells = {};
+  for (const l of S.timetable) {
+    periods.forEach((p, i) => {
+      if (mins(p.start) < mins(l.end) && mins(p.end) > mins(l.start)) cells[`${l.weekday}-${i}`] = { subject: l.subject, room: l.room };
+    });
+  }
+  return { periods, cells };
+}
+function readGrid() {
+  main.querySelectorAll("#gridCard [data-cell]").forEach((el) => {
+    const [key, field] = el.dataset.cell.split("|");
+    grid.cells[key] ??= {};
+    grid.cells[key][field] = el.value.trim();
+  });
+  main.querySelectorAll("#gridCard [data-period]").forEach((el) => {
+    const [i, field] = el.dataset.period.split("|");
+    grid.periods[i][field] = el.value;
+  });
+}
+function gridHtml() {
+  if (!grid) return "";
+  const subs = [...new Set([...S.subjects, ...COMMON])];
+  return `<div class="card" id="gridCard">
+    <h3>Stundenplan eintippen</h3>
+    <p class="muted small" style="margin-top:0">Links die Zeiten deiner Schulstunden (einmal einstellen), dann pro Tag das Fach eintragen. Doppelstunden einfach in beide Felder schreiben – sie werden zusammengefasst. Leer = frei.</p>
+    <datalist id="subjectList">${subs.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
+    <div class="tablewrap"><table class="grid">
+      <thead><tr><th>Std.</th><th>Zeit</th>${[1, 2, 3, 4, 5].map((w) => `<th>${WD[w]}</th>`).join("")}</tr></thead>
+      <tbody>${grid.periods
+        .map(
+          (p, i) => `<tr><td class="muted">${i + 1}.</td>
+          <td style="min-width:110px"><input type="time" data-period="${i}|start" value="${p.start}"><input type="time" data-period="${i}|end" value="${p.end}"></td>
+          ${[1, 2, 3, 4, 5]
+            .map((w) => {
+              const c = grid.cells[`${w}-${i}`] || {};
+              return `<td style="min-width:110px"><input list="subjectList" data-cell="${w}-${i}|subject" value="${esc(c.subject || "")}" placeholder="–"><input data-cell="${w}-${i}|room" value="${esc(c.room || "")}" placeholder="Raum" class="small"></td>`;
+            })
+            .join("")}</tr>`,
+        )
+        .join("")}</tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="secondary" data-action="grid-addperiod">+ Stunde</button>
+      <button class="ghost" data-action="grid-delperiod">− Stunde</button>
+      <span class="grow"></span>
+      <button class="ghost" data-action="grid-cancel">Abbrechen</button>
+      <button data-action="grid-save">Stundenplan speichern</button>
+    </div>
+  </div>`;
+}
+
 function statusLine(ok, label, hint) {
   return `<div class="item"><span>${ok ? "✅" : "⚪️"}</span><div class="grow"><div class="title">${label}</div><div class="muted small">${hint}</div></div></div>`;
 }
@@ -448,7 +576,8 @@ function viewSetup() {
   return `
     <h1>Einrichten & Mehr</h1>
 
-    <h2>📷 Pläne einscannen</h2>
+    ${gridHtml()}
+    ${S.status.ai ? `<h2>📷 Pläne einscannen</h2>
     <div class="card">
       <p class="muted small" style="margin-top:0">Foto oder Scan (JPG, PNG, PDF) hochladen – die KI digitalisiert das Blatt, du prüfst danach alles.</p>
       <div class="form">
@@ -458,15 +587,16 @@ function viewSetup() {
         <button data-action="scan" ${st.ai ? "" : "disabled"}>✨ Einscannen</button>
       </div>
     </div>
+` : ""}
     ${draftTable()}
 
     <div class="grid2">
     <div>
-      <h2>Stundenplan <button class="ghost" data-action="tt-edit">bearbeiten</button></h2>
+      <h2>Stundenplan <button class="ghost" data-action="grid-open">eintippen / ändern</button></h2>
       <div class="list">${tt.map((l) => `<div class="item"><div class="time">${WD[l.weekday]} ${l.start}–${l.end}</div><div class="grow">${esc(l.subject)} <span class="muted small">${esc(l.room)}</span></div></div>`).join("") || `<div class="empty">Noch kein Stundenplan</div>`}</div>
     </div>
     <div>
-      <h2>Arbeitszeiten <button class="ghost" data-action="work-edit">bearbeiten</button></h2>
+      <h2>Arbeitszeiten <button class="ghost" data-action="work-edit">eintragen / ändern</button></h2>
       <div class="list">${work.map((w) => `<div class="item"><div class="time">${w.date ? esc(niceDate(w.date)) : "jeden " + WD[w.weekday]}</div><div class="grow">${w.start}–${w.end} <span class="muted small">${esc(w.note)}</span></div></div>`).join("") || `<div class="empty">Keine Arbeitszeiten</div>`}</div>
     </div>
     </div>
@@ -497,8 +627,8 @@ function viewSetup() {
 
     <h2>🔗 Verbindungen</h2>
     <div class="list">
-      ${statusLine(st.ai, "KI (Claude)", st.ai ? "Scans, E-Mails und Notizen werden ausgewertet" : "ANTHROPIC_API_KEY in der .env auf dem Raspberry Pi eintragen")}
-      ${statusLine(st.mail, "IServ-E-Mails", st.mail ? "Neue Mails werden alle paar Minuten gelesen – sie bleiben ungelesen" : "ISERV_HOST, ISERV_USER, ISERV_PASSWORD eintragen")}
+      ${statusLine(true, st.ai ? "KI an (günstiges Modell)" : "Kostenlose Version – ohne KI", st.ai ? "Scans, E-Mails und Notizen werden von der KI ausgewertet (wenige Cent im Monat)" : "Alles läuft kostenlos. Optional: ANTHROPIC_API_KEY eintragen für Scans und automatische Auswertung")}
+      ${statusLine(st.mail, "IServ-E-Mails", st.mail ? `Neue Mails werden alle paar Minuten gelesen – sie bleiben ungelesen${st.ai ? "" : ". Mails mit Hausaufgaben/Klausuren werden erkannt und vorgeschlagen"}` : "ISERV_HOST, ISERV_USER, ISERV_PASSWORD eintragen")}
       ${statusLine(st.vertretung, "Vertretungsplan", st.vertretung ? `Wird regelmäßig geprüft${st.klasse ? ` (für ${esc(st.klasse)})` : ""}` : "VERTRETUNG_URLS und KLASSE eintragen")}
       ${statusLine(st.goodnotes, "Goodnotes-Backup", st.goodnotes ? "Neue Seiten werden automatisch gelesen" : "GOODNOTES_DIR eintragen (Backup-Ordner, siehe Anleitung)")}
     </div>
@@ -582,6 +712,11 @@ const actions = {
     const text = $("#importText").value.trim();
     if (!text) return toast("Bitte erst Text einfügen");
     const r = await api("/import-text", { body: { text } });
+    if (r.suggestion) {
+      if (!r.suggestion.type && !r.suggestion.date) return toast("Nichts erkannt – bitte von Hand eintragen");
+      $("#importText").value = "";
+      return prefill(r.suggestion, r.suggestion.type === "exam" ? "exam" : "homework");
+    }
     toast(`${r.added} Einträge übernommen. ${r.summary}`, 6000);
     await refresh();
   },
@@ -638,13 +773,70 @@ const actions = {
     draft = null;
     await refresh();
   },
+  "setup-start"() {
+    grid = buildGrid();
+    location.hash = "#einrichten";
+  },
+  "mail-take"(el) {
+    const m = S.inbox.find((x) => x.id === el.dataset.id);
+    pendingMail = m.id;
+    prefill({ ...(m.suggestion || {}), title: m.suggestion?.title || m.subject }, el.dataset.type);
+  },
+  async "mail-done"(el) {
+    await api(`/inbox/${el.dataset.id}`, { method: "PATCH", body: { handled: true } });
+    await refresh();
+  },
+  "grid-open"() {
+    grid = buildGrid();
+    render();
+    $("#gridCard")?.scrollIntoView({ behavior: "smooth" });
+  },
+  "grid-cancel"() {
+    grid = null;
+    render();
+  },
+  "grid-addperiod"() {
+    readGrid();
+    const last = grid.periods.at(-1);
+    const end = last ? fmt(mins(last.end) + 45) : "08:45";
+    grid.periods.push({ start: last ? last.end : "08:00", end });
+    render();
+  },
+  "grid-delperiod"() {
+    readGrid();
+    grid.periods.pop();
+    render();
+  },
+  async "grid-save"() {
+    readGrid();
+    const lessons = [];
+    for (let wd = 1; wd <= 5; wd++) {
+      let cur = null;
+      grid.periods.forEach((p, i) => {
+        const c = grid.cells[`${wd}-${i}`] || {};
+        const subject = (c.subject || "").trim();
+        if (cur && subject && subject === cur.subject && (c.room || "") === (cur.room || "")) {
+          cur.end = p.end; // Doppelstunde zusammenfassen
+        } else {
+          if (cur) lessons.push(cur);
+          cur = subject ? { weekday: wd, start: p.start, end: p.end, subject, room: c.room || "" } : null;
+        }
+      });
+      if (cur) lessons.push(cur);
+    }
+    await api("/settings", { method: "PUT", body: { periods: grid.periods } });
+    await api("/timetable", { method: "PUT", body: lessons });
+    grid = null;
+    toast(`Stundenplan gespeichert (${lessons.length} Stunden) – Lernplan erstellt`);
+    await refresh();
+  },
   "tt-edit"() {
     draft = { kind: "timetable", rows: S.timetable.map((l) => ({ ...l })) };
     render();
     $("table")?.scrollIntoView({ behavior: "smooth" });
   },
   "work-edit"() {
-    draft = { kind: "work", rows: S.work.map((w) => ({ ...w })), replace: true };
+    draft = { kind: "work", manual: true, rows: S.work.length ? S.work.map((w) => ({ ...w })) : [{ date: "", weekday: 1, start: "", end: "", note: "" }], replace: true };
     render();
     const cb = $("#workReplace");
     if (cb) cb.checked = true;
@@ -741,7 +933,7 @@ async function shrinkImage(file) {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Beim Zurückkehren zur App (anderes Gerät hat evtl. etwas geändert) neu laden
 const idle = () =>
-  document.visibilityState === "visible" && S && !draft && !quiz && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+  document.visibilityState === "visible" && S && !draft && !quiz && !grid && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
 document.addEventListener("visibilitychange", () => idle() && refresh().catch(() => {}));
 setInterval(() => idle() && refresh().catch(() => {}), 120000);
 

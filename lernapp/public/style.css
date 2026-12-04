@@ -164,3 +164,6 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 code { background: var(--accent-soft); padding: 1px 5px; border-radius: 5px; font-size: 13px; word-break: break-all; }
 .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+table.grid input { margin: 2px 0; }
+table.grid input.small { font-size: 12px; padding: 4px 6px; }
+table.grid td { vertical-align: top; }

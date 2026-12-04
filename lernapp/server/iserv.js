@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { config, iservConfigured } from "./config.js";
 import { getDb, id, saveSoon, log } from "./store.js";
 import { parseVertretung } from "./ai.js";
+import { parseVertretungHtml } from "./vertretung-parse.js";
 import { subjectsList } from "./ingest.js";
 import { notify } from "./push.js";
 import { today } from "./dates.js";
@@ -94,7 +95,7 @@ async function fetchPage(url) {
     r = await request(session, full);
   }
   if (!r.res.ok) throw new Error(`Vertretungsplan ${full}: HTTP ${r.res.status}`);
-  return htmlToText(r.text);
+  return r.text;
 }
 
 export const vertretungConfigured = () => iservConfigured() && config.vertretungUrls.length > 0;
@@ -106,15 +107,20 @@ export async function checkVertretung({ force = false } = {}) {
   running = true;
   const db = getDb();
   try {
-    const texts = [];
-    for (const url of config.vertretungUrls) texts.push(await fetchPage(url));
-    const all = texts.join("\n\n-----\n\n");
-    const hash = crypto.createHash("sha256").update(all).digest("hex");
+    const pages = [];
+    for (const url of config.vertretungUrls) pages.push(await fetchPage(url));
+    const hash = crypto.createHash("sha256").update(pages.map(htmlToText).join("\n")).digest("hex");
     if (!force && db.state.vertretungHash.all === hash) return { unchanged: true };
     db.state.vertretungHash.all = hash;
-    if (!config.aiEnabled) return { skipped: true };
 
-    const { entries } = await parseVertretung(all, config.klasse, subjectsList());
+    // Kostenlos: Tabelle direkt auslesen. Nur wenn das Format unbekannt ist und KI aktiv ist, hilft die KI.
+    const entries = [];
+    for (const html of pages) {
+      const parsed = parseVertretungHtml(html, config.klasse, config.kurse);
+      if (parsed) entries.push(...parsed);
+      else if (config.aiEnabled) entries.push(...(await parseVertretung(htmlToText(html), [config.klasse, ...config.kurse].join(", "), subjectsList())).entries);
+      else log("vertretung", "Tabellenformat nicht erkannt – bitte Screenshot schicken, dann wird der Filter angepasst.");
+    }
     const key = (e) => [e.date, e.period, e.subject, e.kind, e.details].join("|").toLowerCase();
     const known = new Set(db.substitutions.map(key));
     const fresh = entries.filter((e) => !known.has(key(e)));

@@ -6,6 +6,8 @@ import { config } from "./config.js";
 import { getDb, id, saveSoon, log } from "./store.js";
 import { analyzeNotes } from "./ai.js";
 import { subjectsList } from "./ingest.js";
+import { findSubject } from "./heuristics.js";
+import { today } from "./dates.js";
 
 export const goodnotesConfigured = () => Boolean(config.goodnotesDir && fs.existsSync(config.goodnotesDir));
 
@@ -56,7 +58,7 @@ export async function processNotesPdf(bytes, name, fromPage = 0) {
 let running = false;
 
 export async function checkGoodnotes() {
-  if (!goodnotesConfigured() || !config.aiEnabled || running) return { skipped: true };
+  if (!goodnotesConfigured() || running) return { skipped: true };
   running = true;
   const db = getDb();
   let changed = 0;
@@ -73,7 +75,15 @@ export async function checkGoodnotes() {
         const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
         const total = doc.getPageCount();
         const from = prev && prev.pages <= total ? prev.pages : 0;
-        const r = from < total ? await processNotesPdf(bytes, rel.replace(/\.pdf$/i, ""), from) : { added: 0 };
+        const name = rel.replace(/\.pdf$/i, "");
+        let r = { added: 0 };
+        if (from < total && config.aiEnabled) r = await processNotesPdf(bytes, name, from);
+        else if (from < total && prev) {
+          // Kostenlos ohne KI: neue Seiten merken, Fach aus dem Namen des Notizbuchs/Ordners
+          const subject = findSubject(name.replace(/[\/_-]/g, " "), subjectsList()) || path.basename(name);
+          const pages = from + 1 === total ? `S. ${total}` : `S. ${from + 1}–${total}`;
+          r = { added: addTopics(subject, [{ topic: `Notizen ${pages}`, date: today(), summary: `Neue Seiten in „${path.basename(name)}“` }], `Goodnotes: ${name}`), subject };
+        }
         db.state.goodnotes[rel] = { mtime: stat.mtimeMs, pages: total };
         if (r.added) {
           changed += r.added;

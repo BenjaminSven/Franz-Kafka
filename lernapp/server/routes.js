@@ -12,6 +12,7 @@ import { checkMail, mailConfigured } from "./mail.js";
 import { checkVertretung, vertretungConfigured } from "./iserv.js";
 import { addSubscription, notify, vapidPublicKey } from "./push.js";
 import { today, addDays } from "./dates.js";
+import { suggestFromText } from "./heuristics.js";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
 export const api = express.Router();
@@ -246,6 +247,8 @@ api.post(
   wrap(async (req, res) => {
     const text = String(req.body?.text || "").trim();
     if (!text) return res.status(400).json({ error: "Kein Text" });
+    // Kostenlos ohne KI: Vorschlag zurückgeben, die App füllt damit das Formular aus
+    if (!config.aiEnabled) return res.json({ suggestion: suggestFromText(text, subjectsList()) });
     const r = await analyzeEmail({ from: "eingefügt", subject: "Eingefügter Text", date: new Date().toISOString(), text }, subjectsList());
     const added = [
       ...r.homework.map((h) => addHomework(h, "eingefügter Text")),
@@ -256,6 +259,14 @@ api.post(
     res.json({ summary: r.summary, added: added.length });
   }),
 );
+
+api.patch("/inbox/:id", (req, res) => {
+  const m = getDb().inbox.find((x) => x.id === req.params.id);
+  if (!m) return res.status(404).end();
+  m.handled = Boolean(req.body?.handled);
+  saveSoon();
+  res.json(m);
+});
 
 // ---------- Themen / Notizen ----------
 api.post("/topics", (req, res) => {

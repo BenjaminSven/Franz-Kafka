@@ -1,8 +1,26 @@
 # 📚 Lern-App – dein automatischer Lernplan
 
-Eine App für **Handy, iPad und PC**, die alle dieselben Daten haben. Sie:
+Eine App für **Handy, iPad und PC**, die alle dieselben Daten haben – **komplett kostenlos**.
 
-- **digitalisiert eingescannte Pläne** (Stundenplan + Arbeits-/Schichtplan) per KI,
+> **Kostenlos:** Ohne KI-Schlüssel kostet die App 0 €. Alles Wichtige funktioniert: Lernplan, Vertretungsplan mit
+> Push-Nachricht, Mails mit Hausaufgaben-Erkennung, Goodnotes (neue Seiten), Karteikarten, iPad-Erinnerungen, Kalender.
+> Den Stundenplan tippst du einmal in ein Raster ein (ca. 10 Minuten).
+> **Optional** kannst du später einen Claude-API-Schlüssel eintragen (günstiges Modell, wenige Cent im Monat):
+> dann kann die App Pläne aus Fotos einscannen, Handschrift in Goodnotes lesen und Mails/Karteikarten automatisch erstellen.
+
+| Funktion | Kostenlos (ohne KI) | Mit KI (optional) |
+|---|---|---|
+| Stundenplan/Arbeitsplan | im Raster eintippen | Foto einscannen |
+| Lernplan, Klausur-Countdown, Erinnerungen | ✅ | ✅ |
+| Vertretungsplan + Push | ✅ Tabelle wird nach deiner Klasse/Kursen gefiltert | ✅ (hilft bei ungewöhnlichem Format) |
+| IServ-Mails (bleiben ungelesen) | ✅ erkennt Hausaufgabe/Klausur, Fach, Datum → Übernehmen mit 1 Tipp | trägt automatisch ein |
+| Goodnotes | ✅ erkennt neue Seiten pro Notizbuch → „Mathe: Notizen S. 41–43 wiederholen“ | liest die Themen aus der Handschrift |
+| Karteikarten | ✅ selbst erstellen, Abfrage mit Wiederholung | zusätzlich automatisch aus Notizen |
+| iPad-Erinnerungen, Kalender-Abo | ✅ | ✅ |
+
+Die App:
+
+- nimmt deinen **Stundenplan + Arbeits-/Schichtplan** auf (eintippen, mit KI auch einscannen),
 - erstellt daraus einen **Lernplan** (normal 30–60 Min./Tag, vor Klausuren mehr) in deinen freien Zeiten,
 - liest dein **IServ-Postfach**, ohne dass Mails als gelesen markiert werden, und trägt Hausaufgaben, Klausuren und Termine automatisch ein,
 - prüft den **IServ-Vertretungsplan** und schickt dir bei Änderungen eine **Push-Nachricht**,
@@ -38,13 +56,14 @@ npm install
 
 # Einstellungen
 cp .env.example .env
-nano .env        # APP_PASSWORD und ANTHROPIC_API_KEY eintragen (Rest später)
+nano .env        # APP_PASSWORD eintragen (Rest später)
 npm start        # Test: http://<IP-des-Pi>:3000 im Browser öffnen
 ```
 
-**Claude-API-Schlüssel:** auf [platform.claude.com](https://platform.claude.com) anmelden → *API Keys* → Schlüssel erstellen
-und in `.env` bei `ANTHROPIC_API_KEY` eintragen. Kosten: ein Scan oder eine E-Mail kostet meist unter 1 Cent bis wenige Cent.
-Tipp: In der Console ein monatliches Limit (z. B. 5 €) setzen.
+**Optional – KI:** Nur wenn du willst: auf [platform.claude.com](https://platform.claude.com) anmelden → *API Keys* →
+Schlüssel erstellen und in `.env` bei `ANTHROPIC_API_KEY` eintragen. Die App nutzt dann das günstigste Modell
+(Claude Haiku 5.5): geschätzt 20–30 Cent im Monat. Dafür musst du Guthaben aufladen (z. B. 5 €) – setz in der Console
+am besten ein Limit. Ohne Schlüssel bleibt alles kostenlos.
 
 **Automatisch starten** (läuft dann auch nach Neustart):
 
@@ -75,7 +94,9 @@ Tailscale zeigt dir eine Adresse wie `https://raspberrypi.tail1234.ts.net`. Inst
 - **Android:** In Chrome öffnen → Menü → **„App installieren“** → *Mehr* → Benachrichtigungen aktivieren.
 - **PC:** In Chrome/Edge öffnen → Installieren-Symbol in der Adressleiste → Benachrichtigungen aktivieren.
 
-Danach: *Mehr* → **Pläne einscannen** → Stundenplan fotografieren → Ergebnis prüfen → Speichern. Dasselbe mit dem Arbeitsplan.
+Danach: *Mehr* → **Stundenplan eintippen** (einmal die Zeiten eurer Schulstunden einstellen, dann pro Tag die Fächer)
+und **Arbeitszeiten eintragen** (feste Schichten pro Wochentag oder einzelne Schichten mit Datum).
+Mit KI-Schlüssel kannst du stattdessen beides einscannen.
 
 ## 4. IServ verbinden (E-Mails + Vertretungsplan)
 
@@ -89,13 +110,19 @@ ISERV_PASSWORD=dein-iserv-passwort
 
 **E-Mails:** Die App liest neue Mails alle 5 Minuten über IMAP. Das Postfach wird **schreibgeschützt** geöffnet und
 Mails werden mit `BODY.PEEK` geladen – sie bleiben **ungelesen**, deine Benachrichtigung auf dem Handy bleibt also.
-Beim ersten Start werden die Mails der letzten 7 Tage ausgewertet.
+Beim ersten Start werden die Mails der letzten 7 Tage angesehen. Kostenlos erkennt die App Wörter wie „Hausaufgabe“,
+„bis Dienstag“, „Klausur am 12.1.“ und das Fach; du bekommst eine Push-Nachricht und übernimmst den Vorschlag
+unter *Aufgaben* mit einem Tipp (oder „Nichts zu tun“).
 
 **Vertretungsplan:** Jede Schule hat ihn an einer anderen Stelle. So findest du die Adresse:
 1. IServ am PC im Browser öffnen → Vertretungsplan öffnen.
 2. Rechtsklick auf den Plan → *Frame in neuem Tab öffnen* (oder die Adresse aus der Adressleiste kopieren).
 3. Die Adresse ab `/iserv/…` in `.env` bei `VERTRETUNG_URLS` eintragen (mehrere Seiten, z. B. heute und morgen, mit Komma trennen).
-4. Bei `KLASSE` deine Stufe/Kurse eintragen, so wie sie auf dem Plan stehen.
+4. Bei `KLASSE` deine Stufe eintragen (z. B. `S3`) und optional bei `KURSE` deine Kurse, so wie sie in der Fach-Spalte stehen
+   (z. B. `ma1, de2, bio3`) – dann bekommst du nur Meldungen für deine Kurse.
+
+Der Plan wird **ohne KI** ausgelesen (Untis-Tabellen, wie sie die meisten IServ-Schulen nutzen). Erkennt die App das
+Format nicht, steht das im *Protokoll*.
 
 > Falls es nicht klappt: Schick mir einen Screenshot vom Vertretungsplan (ohne Namen), dann passe ich das genau an.
 
@@ -115,12 +142,12 @@ Danach `sudo systemctl restart lernapp`. Unter *Mehr → Verbindungen* siehst du
    ```
 3. In `.env`: `GOODNOTES_DIR=/home/pi/goodnotes-backup`
 
-Die App schaut alle 30 Minuten nach geänderten Notizbüchern und schickt **nur die neuen Seiten** an die KI
-(höchstens 8 pro Durchlauf – beim allerersten Mal also nur die letzten 8 Seiten jedes Notizbuchs). Die erkannten
-Themen erscheinen unter *Lernen → Unterrichtsthemen* und im Lernplan („Mathematik: heutigen Unterricht wiederholen – Kettenregel“).
-Aus den Themen erstellst du mit einem Tipp Karteikarten.
-
-Ohne Backup geht's auch: Unter *Lernen* eine aus Goodnotes exportierte PDF hochladen.
+Die App schaut alle 30 Minuten nach geänderten Notizbüchern.
+- **Kostenlos:** Sie merkt, welche Seiten neu sind, und erkennt das Fach am Namen des Notizbuchs (nenn sie z. B. „Mathe“, „Bio“,
+  „Deutsch“). Im Lernplan steht dann z. B. „Mathematik: heutigen Unterricht wiederholen – Notizen S. 41–43“.
+  Beim allerersten Durchlauf merkt sie sich nur den Stand.
+- **Mit KI:** Die neuen Seiten (höchstens 8 pro Durchlauf) werden gelesen und die Themen erkannt („Kettenregel“),
+  daraus kannst du Karteikarten erstellen lassen.
 
 ## 6. Hausaufgaben in die iPad-Erinnerungen
 
@@ -154,10 +181,18 @@ Die `webcal://…`-Adresse aus *Mehr* auf iPhone/iPad antippen → *Abonnieren*.
 - **Karteikarten:** 10 Min. täglich, wenn Karten vorhanden sind.
 - Normal höchstens **60 Min.** Lernen, an Tagen vor Klausuren bis **90 Min.** – alles unter *Mehr → Lernzeit* änderbar.
 
+## Kosten
+
+| | Kosten |
+|---|---|
+| App, Raspberry Pi (hast du), Tailscale, rclone, Push-Nachrichten | 0 € |
+| Strom für den Raspberry Pi | ca. 1 € im Monat |
+| KI (optional, Claude Haiku 5.5) | geschätzt 20–30 Cent im Monat, nur mit eigenem Schlüssel |
+
 ## Datenschutz
 
-Alle Daten liegen auf deinem Raspberry Pi (`data/db.json`). Die KI (Claude-API) bekommt nur das, was ausgewertet
-werden muss (Scan, E-Mail-Text, neue Notizseiten, Vertretungsplan-Text). Zugangsdaten stehen nur in der `.env` auf dem Pi.
+Alle Daten liegen auf deinem Raspberry Pi (`data/db.json`). Ohne KI verlässt nichts deinen Pi (außer zu IServ und Google Drive).
+Mit KI bekommt die Claude-API nur das, was ausgewertet werden muss (Scan, E-Mail-Text, neue Notizseiten, Vertretungsplan-Text). Zugangsdaten stehen nur in der `.env` auf dem Pi.
 
 ## Für Entwickler
 

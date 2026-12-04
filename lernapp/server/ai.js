@@ -38,16 +38,15 @@ async function ask(schema, content, system, { maxTokens = 16000, effort = "mediu
     output_config: { effort, format: betaZodOutputFormat(schema) },
     messages: [{ role: "user", content }],
   };
+  // Server-seitiger Fallback (bei Ablehnung übernimmt ein anderes Modell) gibt es nicht für Haiku.
+  const withFallback = !/haiku/.test(config.model);
   let res;
   try {
-    // Server-seitiger Fallback: lehnt das Modell ab, übernimmt automatisch ein anderes Modell.
-    res = await getClient().beta.messages.parse({
-      ...params,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
+    res = await getClient().beta.messages.parse(
+      withFallback ? { ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } : params,
+    );
   } catch (err) {
-    if (err instanceof Anthropic.BadRequestError && /fallback/i.test(err.message)) {
+    if (withFallback && err instanceof Anthropic.BadRequestError && /fallback/i.test(err.message)) {
       res = await getClient().beta.messages.parse(params);
     } else {
       throw err;

@@ -19,6 +19,11 @@ const defaults = () => ({
     weekendStart: "10:00",
     planDays: 14,
     homeworkInLimit: false, // Hausaufgaben zählen nicht zur Lernzeit
+    // Zeitraster der Schule (zum Eintippen des Stundenplans)
+    periods: [
+      ["08:00", "08:45"], ["08:45", "09:30"], ["09:50", "10:35"], ["10:35", "11:20"], ["11:40", "12:25"],
+      ["12:25", "13:10"], ["13:40", "14:25"], ["14:25", "15:10"], ["15:20", "16:05"], ["16:05", "16:50"],
+    ].map(([start, end]) => ({ start, end })),
   },
   timetable: [], // {id, weekday 1-7, start, end, subject, room, teacher}
   work: [], // {id, date?, weekday?, start, end, note}

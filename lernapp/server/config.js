@@ -17,7 +17,8 @@ export const config = {
 
   // Claude-API (Schlüssel wird vom SDK aus ANTHROPIC_API_KEY gelesen)
   aiEnabled: Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN),
-  model: env.CLAUDE_MODEL || "claude-opus-5-5",
+  // Günstigstes Modell als Standard (wenige Cent im Monat). Ohne Schlüssel läuft die App komplett kostenlos.
+  model: env.CLAUDE_MODEL || "claude-haiku-5-5",
 
   // IServ
   iservHost: (env.ISERV_HOST || "").replace(/^https?:\/\//, "").replace(/\/+$/, ""),
@@ -31,6 +32,7 @@ export const config = {
   vertretungUrls: (env.VERTRETUNG_URLS || "").split(",").map((s) => s.trim()).filter(Boolean),
   vertretungCheckMinutes: Number(env.VERTRETUNG_CHECK_MINUTES || 10),
   klasse: env.KLASSE || "",
+  kurse: (env.KURSE || "").split(/[,;]/).map((s) => s.trim()).filter(Boolean),
 
   // Goodnotes-Backup-Ordner (z. B. per rclone von Google Drive synchronisiert)
   goodnotesDir: env.GOODNOTES_DIR || "",

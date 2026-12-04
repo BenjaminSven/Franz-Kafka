@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { getDb, id, saveSoon, log } from "./store.js";
 import { analyzeEmail } from "./ai.js";
 import { addHomework, addExam, addEvent, subjectsList } from "./ingest.js";
+import { suggestFromText } from "./heuristics.js";
 import { notify } from "./push.js";
 
 export const mailConfigured = () => Boolean(config.imapHost && config.iservUser && config.iservPassword);
@@ -53,7 +54,27 @@ export async function checkMail() {
         };
         db.state.mailLastUid = Math.max(db.state.mailLastUid, uid);
         processed++;
-        if (!config.aiEnabled) continue;
+        if (!config.aiEnabled) {
+          // Kostenlos ohne KI: Vorschlag per Texterkennung, Übernahme mit einem Tipp in der App
+          const sug = suggestFromText(mail.text.slice(0, 5000), subjectsList(), mail.subject);
+          db.inbox.unshift({
+            id: id(),
+            date: mail.date,
+            from: mail.from,
+            subject: mail.subject,
+            summary: mail.text.replace(/\s+/g, " ").trim().slice(0, 600),
+            suggestion: sug.type ? sug : null,
+            itemCount: 0,
+            handled: false,
+          });
+          db.inbox.length = Math.min(db.inbox.length, 100);
+          if (sug.type) {
+            found++;
+            const what = sug.type === "exam" ? "Klausur/Test" : "Hausaufgabe";
+            await notify(`📧 Mögliche ${what}${sug.subject ? " in " + sug.subject : ""}`, `${mail.subject} – zum Eintragen antippen`, "/#aufgaben");
+          }
+          continue;
+        }
         try {
           const r = await analyzeEmail(mail, subjectsList());
           if (!r.relevant) continue;
@@ -64,7 +85,7 @@ export async function checkMail() {
             ...r.events.map((e) => addEvent(e, src)),
           ].filter(Boolean);
           found += added.length;
-          db.inbox.unshift({ id: id(), date: mail.date, from: mail.from, subject: mail.subject, summary: r.summary, itemCount: added.length });
+          db.inbox.unshift({ id: id(), date: mail.date, from: mail.from, subject: mail.subject, summary: r.summary, itemCount: added.length, handled: true });
           db.inbox.length = Math.min(db.inbox.length, 100);
           if (added.length) {
             await notify(`📧 ${mail.subject}`, `${r.summary} (${added.length} neue Einträge)`, "/#aufgaben");
