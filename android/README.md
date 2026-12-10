@@ -43,6 +43,10 @@ Bildschirminhalte und hat keine Internet-Berechtigung.
 - Fehler → Punkte weg, die richtige Figur wird blau markiert und du probierst weiter. Mit Fehler gelöste
   Aufgaben zählen nicht für die 2 nötigen Lösungen.
 - Instagram im Handy-**Browser** wird nicht erkannt, nur die App.
+- **Reels-Sperre** (in der App ein-/ausschaltbar, Standard: an): Tippst du unten in Instagram auf den
+  **Reels-Button**, springt die App sofort zurück und zeigt „🚫 Reels sind gesperrt“.
+  Hinweis: Gesperrt wird der Reels-Tab. Ein einzelnes Reel, das im Feed oder in einer Nachricht
+  auftaucht, wird nicht erkannt.
 
 ## Selbst bauen
 

@@ -43,6 +43,7 @@ kannst das Intervall ändern (1–120 Min.), trainieren oder alles zurücksetzen
 Details:
 - Gezählt wird nur Zeit, in der ein Instagram-Tab **sichtbar** ist – über alle Tabs zusammen.
 - Während der Sperre werden Videos pausiert und Scrollen blockiert.
+- **Reels-Sperre** (im Popup abschaltbar): Der Reels-Link wird ausgeblendet, `instagram.com/reels/…` leitet auf die Startseite um.
 
 ## Variante B: Am Handy (iPhone) – halbautomatisch per Kurzbefehl
 

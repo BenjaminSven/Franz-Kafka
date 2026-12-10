@@ -55,6 +55,35 @@
     });
   });
 
+  // ---------- Reels sperren ----------
+  let blockReels = true;
+  ext(() => {
+    chrome.storage.local.get({ blockReels: true }, s => { blockReels = s.blockReels; checkReels(); });
+    chrome.storage.onChanged.addListener((c, area) => {
+      if (area === 'local' && c.blockReels) { blockReels = c.blockReels.newValue; checkReels(); }
+    });
+  });
+  const REELS_CSS_ID = 'schach-waechter-noreels';
+  function checkReels() {
+    const css = document.getElementById(REELS_CSS_ID);
+    if (!blockReels) { if (css) css.remove(); return; }
+    if (!css && document.documentElement) {
+      const st = document.createElement('style');
+      st.id = REELS_CSS_ID;
+      st.textContent = 'a[href^="/reels/"], a[href="/reels"] { display: none !important; }';
+      document.documentElement.appendChild(st);
+    }
+    if (/^\/reels?(\/|$)/.test(location.pathname)) {
+      document.querySelectorAll('video').forEach(v => v.pause());
+      location.replace('/');
+    }
+  }
+  document.addEventListener('click', e => {
+    const a = blockReels && e.target.closest && e.target.closest('a[href^="/reels"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  setInterval(checkReels, 700);
+
   // Overlay wiederherstellen, falls Instagram/Nutzer es entfernt
   new MutationObserver(() => { if (locked) ensureOverlay(); })
     .observe(document, { childList: true, subtree: true });

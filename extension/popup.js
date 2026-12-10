@@ -1,7 +1,7 @@
 import { STATS_DEFAULTS, levelName } from './store.js';
 
 const $ = id => document.getElementById(id);
-const DEF = { ...STATS_DEFAULTS, intervalMin: 5, usedSeconds: 0, locked: false, enabled: true };
+const DEF = { ...STATS_DEFAULTS, intervalMin: 5, usedSeconds: 0, locked: false, enabled: true, blockReels: true };
 
 async function refresh() {
   const s = await chrome.storage.local.get(DEF);
@@ -11,6 +11,7 @@ async function refresh() {
   $('rf').textContent = `${s.solved} / ${s.failed}`;
   if (document.activeElement !== $('interval')) $('interval').value = s.intervalMin;
   $('enabled').checked = s.enabled;
+  $('blockReels').checked = s.blockReels;
   const total = s.intervalMin * 60;
   const left = Math.max(0, total - s.usedSeconds);
   $('timeText').textContent = !s.enabled ? 'Pausiert' : s.locked ? 'Gesperrt – Aufgabe wartet auf Instagram!'
@@ -23,6 +24,7 @@ $('interval').addEventListener('change', e => {
   chrome.storage.local.set({ intervalMin: v });
 });
 $('enabled').addEventListener('change', e => chrome.storage.local.set({ enabled: e.target.checked }));
+$('blockReels').addEventListener('change', e => chrome.storage.local.set({ blockReels: e.target.checked }));
 $('train').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('puzzle.html?mode=train') });
 $('reset').onclick = async () => {
   if (confirm('Punkte, Serie und Statistik wirklich zurücksetzen?')) {

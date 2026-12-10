@@ -18,6 +18,8 @@ public class Bridge {
     @JavascriptInterface public void setIntervalMin(int v) { prefs.setIntervalMin(v); }
     @JavascriptInterface public boolean isEnabled() { return prefs.enabled(); }
     @JavascriptInterface public void setEnabled(boolean v) { prefs.setEnabled(v); }
+    @JavascriptInterface public boolean isBlockReels() { return prefs.blockReels(); }
+    @JavascriptInterface public void setBlockReels(boolean v) { prefs.setBlockReels(v); }
     @JavascriptInterface public boolean isLocked() { return prefs.locked(); }
     @JavascriptInterface public int getUsedSeconds() { return (int) (prefs.usedMs() / 1000); }
 

@@ -21,5 +21,8 @@ final class Prefs {
     boolean enabled() { return sp.getBoolean("enabled", true); }
     void setEnabled(boolean v) { sp.edit().putBoolean("enabled", v).apply(); }
 
+    boolean blockReels() { return sp.getBoolean("blockReels", true); }
+    void setBlockReels(boolean v) { sp.edit().putBoolean("blockReels", v).apply(); }
+
     void unlock() { sp.edit().putBoolean("locked", false).putLong("usedMs", 0).apply(); }
 }

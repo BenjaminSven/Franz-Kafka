@@ -17,6 +17,7 @@ async function refresh() {
   $('running').hidden = !on;
   $('interval').textContent = interval;
   $('enabled').checked = enabled;
+  $('blockReels').checked = A.isBlockReels();
   const total = interval * 60, used = A.getUsedSeconds(), left = Math.max(0, total - used);
   $('runTitle').textContent = enabled ? '✅ Wächter ist aktiv' : '⏸️ Wächter ist pausiert';
   $('timeText').textContent = !enabled ? 'Instagram wird gerade nicht überwacht.'
@@ -29,6 +30,7 @@ window.refresh = refresh;
 $('minus').onclick = () => { A.setIntervalMin(A.getIntervalMin() - 1); refresh(); };
 $('plus').onclick = () => { A.setIntervalMin(A.getIntervalMin() + 1); refresh(); };
 $('enabled').onchange = e => { A.setEnabled(e.target.checked); refresh(); };
+$('blockReels').onchange = e => { A.setBlockReels(e.target.checked); refresh(); };
 $('reset').onclick = async () => {
   if (confirm('Punkte, Serie und Statistik wirklich zurücksetzen?')) { await save({ ...STATS_DEFAULTS }); refresh(); }
 };
