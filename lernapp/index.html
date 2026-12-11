@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lernzettel-App</title>
+<meta name="claude:search" content="Eine Lern-App für die Schule: Klasse, Fach und Niveau wählen, Notizen als PDF, Bild oder GoodNotes-Datei hochladen, daraus automatisch einen Lernzettel erstellen lassen und ihn in einem Quiz mit Multiple-Choice-Fragen üben. Sieht aus wie ein Blatt Kästchenpapier mit Textmarker. Auch Karteikarten-, Lernkarten- oder Quiz-App genannt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, klar, wie ein gutes Schulheft – ermutigend, nicht kindisch.
+   IDEA: ein Blatt Kästchenpapier aus dem Collegeblock, auf dem mit Füller und Textmarker gelernt wird.
+   PICTURE: das Werkzeug selbst – Upload-Stapel, Lernzettel-Blatt, Quizkarte mit großen Antwortfeldern.
+   COLOUR and TYPE: Papierweiß mit blauem Kästchenraster, Königsblau (Tinte) dominant, Textmarker-Gelb als Akzent, Rot nur für Fehler. Lexend + Caveat für Randnotizen.
+   LAYOUT: eine ruhige Spalte bis 900px, Reiter oben, alles stapelt auf dem Handy. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfcff,#0f1630);--paper:light-dark(#ffffff,#151e3f);--grid:light-dark(#dfe6f7,#1d2850);
+--ink:light-dark(#14193a,#e9edff);--mute:light-dark(#566089,#a6b0d6);--blue:light-dark(#2340c8,#8ea2ff);
+--blue2:light-dark(#e8ecfd,#22306a);--hl:light-dark(#ffe45c,#f5d533);--hlink:#14193a;--ok:light-dark(#127a46,#5fd69a);
+--okbg:light-dark(#e1f6ea,#143a2a);--bad:light-dark(#c0322b,#ff8a80);--badbg:light-dark(#fde6e4,#41201f);--line:light-dark(#cdd5ee,#2c3870)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 80px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 4px}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;text-wrap:balance}
+.note{font-family:Caveat,cursive;font-size:24px;color:var(--blue);line-height:1.1}
+.muted{color:var(--mute)}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px}
+nav button{border:2px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px Lexend,sans-serif;padding:10px 16px;border-radius:999px;min-height:44px;cursor:pointer}
+nav button[aria-current=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 0 -4px var(--blue2);margin-bottom:22px}
+label.f{display:block;font-weight:500;margin-bottom:6px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+select,input[type=text]{width:100%;font:16px Lexend,sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:46px}
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 16px Lexend,sans-serif;padding:12px 22px;min-height:48px;border-radius:14px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.btn.hl{background:var(--hl);color:var(--hlink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.drop{margin-top:18px;border:3px dashed var(--blue);border-radius:18px;padding:34px 18px;text-align:center;background:var(--blue2);cursor:pointer;transition:transform .15s}
+.drop.over{transform:scale(1.01);background:var(--hl);color:var(--hlink)}
+.drop svg{width:86px;height:86px;display:block;margin:0 auto 10px}
+.files{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.files li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.files li span{overflow-wrap:anywhere}
+.x{border:0;background:none;color:var(--bad);font:700 22px Lexend;min-width:44px;min-height:44px;cursor:pointer}
+.bar{height:14px;border-radius:99px;background:var(--blue2);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .4s}
+.err{color:var(--bad);background:var(--badbg);padding:12px 14px;border-radius:12px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{font-size:13px;font-weight:500;padding:4px 10px;border-radius:99px;background:var(--blue2);color:var(--blue)}
+.sheet h2{font-size:clamp(28px,5vw,40px);line-height:1.08;margin:6px 0 10px}
+.sec{border-top:2px solid var(--line);padding-top:18px;margin-top:20px}
+.sec h3{font-size:20px;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+.sec h3 b{font-family:Caveat,cursive;font-size:28px;color:var(--blue)}
+.sec ul{margin:0;padding-left:22px}.sec li{margin:4px 0}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 14px;margin:12px 0 0}
+dt{font-weight:700}dt span{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+@media(max-width:560px){dl{grid-template-columns:minmax(0,1fr)}dd{margin:0 0 8px}}
+dd{margin:0}
+.merke{margin-top:12px;border-left:5px solid var(--hl);padding:8px 14px;background:var(--blue2);border-radius:0 12px 12px 0}
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}
+.qtext{font-size:clamp(20px,3.6vw,26px);line-height:1.3;font-weight:700;margin:12px 0 18px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;font:500 17px/1.4 Lexend,sans-serif;padding:14px 16px;min-height:56px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;transition:transform .12s,border-color .12s}
+.opt:hover:not(:disabled){border-color:var(--blue);transform:translateX(3px)}
+.opt b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--blue2);color:var(--blue);font-size:15px}
+.opt.sel{border-color:var(--blue);background:var(--blue2)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px}
+.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.fb strong{display:block;font-size:18px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center}
+@media(max-width:600px){.score{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(56px,12vw,96px);font-weight:800;line-height:1;color:var(--blue)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
+.meter .bar{margin:0;height:10px}
+.lib{display:grid;gap:10px}
+.lib button.item{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:left;width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:500 16px Lexend,sans-serif;cursor:pointer;min-height:56px}
+.lib button.item:hover{border-color:var(--blue)}
+.hint{font-size:14px;color:var(--mute);margin-top:12px}
+details summary{cursor:pointer;font-weight:500;color:var(--blue);min-height:32px}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="note">Aus deinen Notizen wird …</div><h1>dein <mark>Lernzettel</mark> mit Quiz</h1></div>
+</header>
+<nav id="nav" aria-label="Bereiche">
+  <button data-v="start">Neu</button>
+  <button data-v="sheet">Lernzettel</button>
+  <button data-v="quiz">Quiz</button>
+  <button data-v="lib">Meine Lernsets</button>
+</nav>
+
+<section id="v-start">
+  <div class="card">
+    <h2>1. Wofür lernst du?</h2>
+    <div class="row">
+      <div><label class="f" for="klasse">Klasse</label><select id="klasse"></select></div>
+      <div><label class="f" for="fach">Fach</label><select id="fach"></select>
+        <input type="text" id="fachEigen" class="hidden" placeholder="Fach eingeben" style="margin-top:8px"></div>
+      <div><label class="f" for="niveau">Niveau</label><select id="niveau"></select></div>
+    </div>
+    <div style="margin-top:14px"><label class="f" for="thema">Thema (optional)</label><input type="text" id="thema" placeholder="z. B. Lineare Funktionen, Weimarer Republik …"></div>
+  </div>
+  <div class="card">
+    <h2>2. Deine GoodNotes-Notizen hochladen</h2>
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="Dateien auswählen oder hierher ziehen">
+      <svg viewBox="0 0 86 86" aria-hidden="true"><rect x="16" y="10" width="46" height="60" rx="6" fill="var(--paper)" stroke="var(--blue)" stroke-width="3" transform="rotate(-8 39 40)"/><rect x="24" y="14" width="46" height="60" rx="6" fill="var(--paper)" stroke="var(--blue)" stroke-width="3"/><path d="M32 30h30M32 40h30M32 50h20" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><path d="M32 40h22" stroke="var(--hl)" stroke-width="7" stroke-linecap="round" opacity=".8"/><circle cx="64" cy="66" r="14" fill="var(--blue)"/><path d="M64 59v14M57 66l7-7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <strong>Dateien hierher ziehen oder tippen</strong>
+      <div class="muted" style="font-size:14px">PDF, Bilder (JPG/PNG) oder .goodnotes – mehrere auf einmal</div>
+    </div>
+    <input type="file" id="fileIn" multiple accept=".pdf,.goodnotes,.zip,image/png,image/jpeg,image/webp" class="hidden">
+    <ul class="files" id="files"></ul>
+    <details class="hint"><summary>So exportierst du aus GoodNotes</summary>
+      <p>Notizbuch öffnen → Teilen-Symbol → <b>Exportieren</b> → <b>PDF</b> → „In Dateien sichern“. Die PDF hier hochladen. Handschrift wird automatisch gelesen. .goodnotes-Dateien gehen auch, darin werden aber nur eingefügte PDFs und Bilder erkannt – für Handschrift lieber als PDF exportieren.</p>
+    </details>
+    <div class="btns"><button class="btn" id="go" disabled>Lernzettel &amp; Quiz erstellen</button></div>
+    <div id="prog" class="hidden"><div class="bar"><i id="barI"></i></div><div id="progT" class="muted"></div></div>
+    <div id="err" class="err hidden" role="alert"></div>
+  </div>
+</section>
+
+<section id="v-sheet" class="hidden"></section>
+<section id="v-quiz" class="hidden"></section>
+<section id="v-lib" class="hidden"><div class="card"><h2>Meine Lernsets</h2><div class="lib" id="lib"></div></div></section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FAECHER=['Mathe','Deutsch','Englisch','Französisch','Latein','Spanisch','Biologie','Chemie','Physik','Geschichte','Erdkunde','Politik/Sozialkunde','Wirtschaft','Religion/Ethik','Philosophie','Informatik','Kunst','Musik','Sport','Anderes …'];
+const NIVEAUS=['Grundniveau / G-Kurs','Mittleres Niveau','Erweitertes Niveau / E-Kurs','Gymnasium','Grundkurs (Oberstufe)','Leistungskurs (Oberstufe)','Prüfungsvorbereitung (Abschluss/Abi)'];
+$('#klasse').innerHTML=Array.from({length:9},(_,i)=>i+5).map(k=>`<option ${k===9?'selected':''}>${k}</option>`).join('')+'<option>Berufsschule</option><option>Uni</option>';
+$('#fach').innerHTML=FAECHER.map(f=>`<option>${f}</option>`).join('');
+$('#niveau').innerHTML=NIVEAUS.map((n,i)=>`<option ${i===3?'selected':''}>${n}</option>`).join('');
+$('#fach').onchange=()=>$('#fachEigen').classList.toggle('hidden',$('#fach').value!=='Anderes …');
+try{const p=JSON.parse(localStorage.getItem('lz-prefs')||'{}');for(const k of ['klasse','fach','niveau'])if(p[k])$('#'+k).value=p[k];}catch(e){}
+
+let files=[],sets=[],cur=null,qz=null,view='start',db=null,uid=null,sample=null;
+
+/* ---------- Speicher ---------- */
+const LS='lz-sets';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(sets))}catch(e){}}
+async function saveSet(s){
+  const i=sets.findIndex(x=>x.id===s.id);if(i<0)sets.unshift(s);else sets[i]=s;lsSave();
+  if(db&&uid){try{await db.doc('data/users/'+uid+'/'+s.id).set(JSON.parse(JSON.stringify(s)))}catch(e){}}
+}
+async function removeSet(id){
+  sets=sets.filter(s=>s.id!==id);lsSave();
+  if(db&&uid){try{await db.doc('data/users/'+uid+'/'+id).delete()}catch(e){}}
+}
+sets=lsLoad();
+(async()=>{
+  sample=await claude.use('sample');
+  if(!sample)showErr('Die KI-Funktion ist in dieser Ansicht nicht verfügbar. Öffne die App bei claude.ai, angemeldet.');
+  db=await claude.use('db');const user=await claude.use('user');
+  if(db&&user){try{uid=await user.id();
+    const snap=await Promise.race([db.collection('data/users/'+uid).get(),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);
+    const remote=snap.docs.map(d=>d.data());
+    for(const r of remote){const i=sets.findIndex(s=>s.id===r.id);if(i<0)sets.push(r);else if((r.updated||0)>(sets[i].updated||0))sets[i]=r;}
+    sets.sort((a,b)=>(b.created||0)-(a.created||0));lsSave();
+    if(!cur&&sets[0])cur=sets[0];render();
+  }catch(e){}}
+})();
+if(sets[0])cur=sets[0];
+
+/* ---------- Dateien ---------- */
+const drop=$('#drop'),fin=$('#fileIn');
+drop.onclick=()=>fin.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fin.click()}};
+fin.onchange=()=>{addFiles(fin.files);fin.value=''};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)};
+function addFiles(list){for(const f of list)files.push(f);drawFiles()}
+function drawFiles(){
+  $('#files').innerHTML=files.map((f,i)=>`<li><span>${esc(f.name)} <small class="muted">${(f.size/1048576).toFixed(1)} MB</small></span><button class="x" data-i="${i}" aria-label="Entfernen">×</button></li>`).join('');
+  $('#go').disabled=!files.length;
+}
+$('#files').onclick=e=>{const b=e.target.closest('.x');if(b){files.splice(+b.dataset.i,1);drawFiles()}};
+
+function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Bibliothek konnte nicht geladen werden'));document.head.appendChild(s)})}
+async function pdfLib(){
+  if(window.pdfjsLib&&window.pdfjsWorker)return window.pdfjsLib;
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+const canvasBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.8));
+async function pdfUnits(buf,name,units){
+  const lib=await pdfLib();const pdf=await lib.getDocument({data:buf}).promise;
+  for(let p=1;p<=pdf.numPages;p++){
+    setProg(null,`Lese ${name} – Seite ${p} von ${pdf.numPages}`);
+    const page=await pdf.getPage(p);
+    let text='';try{const tc=await page.getTextContent();text=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim()}catch(e){}
+    const v1=page.getViewport({scale:1});const scale=Math.min(2.2,1400/Math.max(v1.width,v1.height));
+    const vp=page.getViewport({scale});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    units.push({label:`${name}, S. ${p}`,img:await canvasBlob(c),text});
+  }
+}
+async function imgUnit(blob,name,units){
+  const bm=await createImageBitmap(blob);const s=Math.min(1,1600/Math.max(bm.width,bm.height));
+  const c=document.createElement('canvas');c.width=bm.width*s;c.height=bm.height*s;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bm,0,0,c.width,c.height);
+  units.push({label:name,img:await canvasBlob(c),text:''});
+}
+async function goodnotesUnits(file,units){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const zip=await JSZip.loadAsync(file);let found=0;
+  for(const [path,ent] of Object.entries(zip.files)){
+    if(ent.dir)continue;const u8=await ent.async('uint8array');if(u8.length<500)continue;
+    const h=String.fromCharCode(...u8.slice(0,4));
+    if(h==='%PDF'){found++;await pdfUnits(u8,file.name,units)}
+    else if((u8[0]===0x89&&h.slice(1)==='PNG')||(u8[0]===0xFF&&u8[1]===0xD8)){found++;await imgUnit(new Blob([u8]),file.name+' (Bild)',units)}
+  }
+  if(!found)throw new Error(`In „${file.name}“ war nur Handschrift ohne lesbaren Inhalt. Bitte in GoodNotes als PDF exportieren (Teilen → Exportieren → PDF).`);
+}
+async function collect(){
+  const units=[];
+  for(const f of files){
+    const n=f.name.toLowerCase();
+    if(n.endsWith('.pdf')||f.type==='application/pdf')await pdfUnits(await f.arrayBuffer(),f.name,units);
+    else if(n.endsWith('.goodnotes')||n.endsWith('.zip'))await goodnotesUnits(f,units);
+    else if(f.type.startsWith('image/'))await imgUnit(f,f.name,units);
+    else throw new Error(`„${f.name}“ kann nicht gelesen werden. Erlaubt: PDF, JPG, PNG, .goodnotes.`);
+  }
+  return units;
+}
+
+/* ---------- KI ---------- */
+async function askJSON(prompt,opts={}){
+  let out;
+  if(typeof sample.json==='function'){out=await sample.json(prompt,opts)}
+  else{const r=await sample(prompt,opts);out=r.text}
+  if(typeof out==='string'){const m=out.match(/[\[{][\s\S]*[\]}]/);out=JSON.parse(m?m[0]:out)}
+  return out;
+}
+function ctx(s){return `Schüler/in: Klasse ${s.klasse}, Fach ${s.fach}, Niveau: ${s.niveau}${s.thema?', Thema: '+s.thema:''}. Schreibe auf Deutsch (außer bei Fremdsprachen-Inhalten, die bleiben in der Fremdsprache), altersgerecht für dieses Niveau.`}
+const QFORMAT=`Antworte NUR mit JSON: {"questions":[{"q":"Frage","options":["…","…"],"correct":[0],"explanation":"kurze Erklärung, warum","section":"exakte Überschrift des Abschnitts"}]}. Regeln: Anzahl der Antwortmöglichkeiten variiert je Frage zwischen 2 und 6 (meist 4). Meist genau eine richtige Antwort; bei höchstens jeder fünften Frage sind 2–3 Antworten richtig (dann beginnt die Frage mit „Welche … (mehrere richtig)“). "correct" enthält die Indizes (ab 0). Falsche Antworten müssen plausibel sein. Keine Antwort wie „Alle oben genannten“. Mische Wissens-, Verständnis- und Anwendungsfragen.`;
+async function makeQuestions(s,n,avoid){
+  const secs=s.sheet.sections.map(x=>`## ${x.heading}\n${x.points.join('\n')}\n${(x.terms||[]).map(t=>t.term+': '+t.def).join('\n')}`).join('\n\n');
+  const p=`${ctx(s)}\n\nErstelle ${n} Quizfragen zu diesem Lernzettel. Verteile die Fragen gleichmäßig über ALLE Abschnitte – jeder Abschnitt bekommt mindestens eine Frage.${avoid?.length?`\nStelle andere Fragen als diese:\n- ${avoid.slice(-60).join('\n- ')}`:''}\n\nLERNZETTEL „${s.sheet.title}“:\n${secs}\n\n${QFORMAT}`;
+  const r=await askJSON(p,{modelTier:'default'});
+  return (r.questions||r).filter(q=>q&&q.q&&Array.isArray(q.options)&&q.options.length>=2&&Array.isArray(q.correct)&&q.correct.length&&q.correct.every(i=>i>=0&&i<q.options.length));
+}
+function setProg(pct,t){$('#prog').classList.remove('hidden');if(pct!=null)$('#barI').style.width=pct+'%';if(t)$('#progT').textContent=t}
+function showErr(m){const e=$('#err');e.textContent=m;e.classList.remove('hidden')}
+
+$('#go').onclick=async()=>{
+  if(!sample)return showErr('Die KI-Funktion ist hier nicht verfügbar. Öffne die App bei claude.ai.');
+  $('#err').classList.add('hidden');$('#go').disabled=true;
+  const fach=$('#fach').value==='Anderes …'?($('#fachEigen').value.trim()||'Allgemein'):$('#fach').value;
+  const s={id:'s'+Date.now().toString(36),klasse:$('#klasse').value,fach,niveau:$('#niveau').value,thema:$('#thema').value.trim(),created:Date.now(),files:files.map(f=>f.name)};
+  try{localStorage.setItem('lz-prefs',JSON.stringify({klasse:s.klasse,fach:$('#fach').value,niveau:s.niveau}))}catch(e){}
+  try{
+    setProg(3,'Dateien werden gelesen …');
+    const units=await collect();if(!units.length)throw new Error('Keine Seiten gefunden.');
+    let lim={};try{lim=await sample.limits()||{}}catch(e){}
+    const per=Math.max(1,Math.min(6,lim.maxImages||lim.images?.max||(typeof lim.images==='number'?lim.images:6)));
+    const canImg=lim.images!==false;
+    const notes=[];const batches=[];
+    for(let i=0;i<units.length;i+=per)batches.push(units.slice(i,i+per));
+    for(let b=0;b<batches.length;b++){
+      const bt=batches[b];setProg(10+Math.round(60*b/batches.length),`Notizen werden gelesen … (${b+1}/${batches.length})`);
+      const typed=bt.every(u=>u.text.length>400);
+      if(typed||!canImg){notes.push(bt.map(u=>`[${u.label}]\n${u.text}`).join('\n\n'));continue}
+      const r=await sample(`${ctx(s)}\n\nDas sind ${bt.length} Seite(n) handschriftlicher Schulnotizen (${bt.map(u=>u.label).join('; ')}). Schreibe den gesamten fachlichen Inhalt vollständig und genau ab: Überschriften, Definitionen, Regeln, Formeln (als Text, z. B. a^2+b^2=c^2), Beispiele, Daten, Vokabeln. Beschreibe Skizzen/Diagramme kurz in Worten. Lass Gekritzel weg. Gib nur den abgeschriebenen Inhalt aus, mit Seitenangabe.${bt.some(u=>u.text)?'\nZusätzlich erkannter Text:\n'+bt.map(u=>u.text).join('\n').slice(0,6000):''}`,{images:bt.map(u=>u.img),modelTier:'default'});
+      notes.push(r.text);
+    }
+    const all=notes.join('\n\n').slice(0,90000);
+    setProg(74,'Lernzettel wird geschrieben …');
+    s.sheet=await askJSON(`${ctx(s)}\n\nErstelle aus diesen Notizen einen übersichtlichen Lernzettel. Er soll ALLE Themen der Notizen abdecken, nichts erfinden, was dem Inhalt widerspricht, aber knapp und verständlich erklären. 3 bis 10 Abschnitte, je 3–8 Stichpunkte, wichtige Fachbegriffe mit kurzer Definition, und pro Abschnitt ein „Merke“-Satz.\nAntworte NUR mit JSON: {"title":"…","summary":"2–3 Sätze Überblick","sections":[{"heading":"…","points":["…"],"terms":[{"term":"…","def":"…"}],"merke":"…"}]}\n\nNOTIZEN:\n${all}`,{modelTier:'complex'});
+    if(!s.sheet?.sections?.length)throw new Error('Der Lernzettel konnte nicht erstellt werden. Bitte nochmal versuchen.');
+    s.title=s.sheet.title;
+    setProg(88,'Quizfragen werden erstellt …');
+    s.questions=await makeQuestions(s,Math.max(10,Math.min(20,s.sheet.sections.length*3)));
+    s.stats={};s.updated=Date.now();
+    setProg(100,'Fertig!');
+    await saveSet(s);cur=s;files=[];drawFiles();qz=null;
+    setTimeout(()=>{$('#prog').classList.add('hidden');show('sheet')},400);
+  }catch(e){
+    console.error(e);$('#prog').classList.add('hidden');
+    showErr(e?.code==='not_granted'?'Du hast der App den Zugriff auf Claude nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen – bitte in einer Minute nochmal.':(e?.message||'Etwas ist schiefgelaufen.'));
+  }finally{$('#go').disabled=!files.length}
+};
+
+/* ---------- Ansichten ---------- */
+function show(v){view=v;render();scrollTo({top:0,behavior:'smooth'})}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)show(b.dataset.v)};
+function render(){
+  for(const b of document.querySelectorAll('#nav button')){b.setAttribute('aria-current',b.dataset.v===view);if(b.dataset.v==='sheet'||b.dataset.v==='quiz')b.disabled=!cur}
+  for(const v of ['start','sheet','quiz','lib'])$('#v-'+v).classList.toggle('hidden',v!==view);
+  if(view==='sheet')renderSheet();if(view==='quiz')renderQuiz();if(view==='lib')renderLib();
+}
+const meta=s=>`<div class="chips"><span class="chip">Klasse ${esc(s.klasse)}</span><span class="chip">${esc(s.fach)}</span><span class="chip">${esc(s.niveau)}</span>${s.thema?`<span class="chip">${esc(s.thema)}</span>`:''}</div>`;
+function renderSheet(){
+  const s=cur,sh=s.sheet;
+  $('#v-sheet').innerHTML=`<article class="card sheet">${meta(s)}<h2>${esc(sh.title)}</h2><p class="muted">${esc(sh.summary)}</p>
+  ${sh.sections.map((x,i)=>`<div class="sec"><h3><b>${i+1}</b>${esc(x.heading)}</h3><ul>${(x.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+  ${x.terms?.length?`<dl>${x.terms.map(t=>`<dt><span>${esc(t.term)}</span></dt><dd>${esc(t.def)}</dd>`).join('')}</dl>`:''}
+  ${x.merke?`<div class="merke"><b>Merke:</b> ${esc(x.merke)}</div>`:''}</div>`).join('')}
+  <div class="btns"><button class="btn hl" id="toQuiz">Zum Quiz (${s.questions.length} Fragen)</button><button class="btn ghost" id="copy">Als Text kopieren</button></div></article>`;
+  $('#toQuiz').onclick=()=>{qz=null;show('quiz')};
+  $('#copy').onclick=async e=>{const t=`${sh.title}\n\n${sh.summary}\n\n`+sh.sections.map((x,i)=>`${i+1}. ${x.heading}\n${x.points.map(p=>'• '+p).join('\n')}\n${(x.terms||[]).map(t=>`  ${t.term}: ${t.def}`).join('\n')}${x.merke?'\nMerke: '+x.merke:''}`).join('\n\n');
+    try{await navigator.clipboard.writeText(t);e.target.textContent='Kopiert ✓'}catch(err){e.target.textContent='Kopieren nicht möglich'}};
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function startQuiz(only){
+  const pool=only||cur.questions.map((_,i)=>i);
+  qz={order:shuffle(pool),pos:0,right:0,wrong:[],perSec:{},answered:false,sel:new Set(),perm:null};
+}
+const L='ABCDEF';
+function renderQuiz(){
+  const s=cur;if(!qz||qz.setId!==s.id){startQuiz();qz.setId=s.id}
+  const el=$('#v-quiz');
+  if(qz.pos>=qz.order.length)return renderResult();
+  const qi=qz.order[qz.pos],q=s.questions[qi];
+  if(!qz.perm)qz.perm=shuffle(q.options.map((_,i)=>i));
+  const multi=q.correct.length>1;
+  el.innerHTML=`<div class="card"><div class="qhead"><span>Frage ${qz.pos+1} von ${qz.order.length}</span><span>${esc(q.section||'')}</span><span>✓ ${qz.right}</span></div>
+  <div class="bar"><i style="width:${qz.pos/qz.order.length*100}%"></i></div>
+  <div class="qtext">${esc(q.q)}</div>${multi?'<p class="muted" style="margin-top:-8px">Mehrere Antworten sind richtig – wähle alle aus und tippe auf „Prüfen“.</p>':''}
+  <div class="opts">${qz.perm.map((oi,k)=>`<button class="opt" data-o="${oi}"><b>${L[k]}</b><span>${esc(q.options[oi])}</span></button>`).join('')}</div>
+  <div id="after"></div>${multi?'<div class="btns" id="chk"><button class="btn" id="check" disabled>Prüfen</button></div>':''}</div>`;
+  const opts=[...el.querySelectorAll('.opt')];
+  const finish=()=>{
+    qz.answered=true;const ok=q.correct.length===qz.sel.size&&q.correct.every(i=>qz.sel.has(i));
+    for(const b of opts){const o=+b.dataset.o;b.disabled=true;b.classList.remove('sel');if(q.correct.includes(o))b.classList.add('ok');else if(qz.sel.has(o))b.classList.add('bad')}
+    const sec=q.section||'Allgemein';qz.perSec[sec]=qz.perSec[sec]||[0,0];qz.perSec[sec][1]++;
+    if(ok){qz.right++;qz.perSec[sec][0]++}else qz.wrong.push(qi);
+    s.stats=s.stats||{};const st=s.stats[qi]||[0,0];st[1]++;if(ok)st[0]++;s.stats[qi]=st;
+    $('#chk')?.remove();
+    $('#after').innerHTML=`<div class="fb ${ok?'ok':'bad'}"><strong>${ok?'Richtig!':'Leider falsch.'}</strong>${esc(q.explanation||'')}</div><div class="btns"><button class="btn" id="next">${qz.pos+1<qz.order.length?'Nächste Frage →':'Ergebnis ansehen'}</button></div>`;
+    $('#next').onclick=()=>{qz.pos++;qz.sel=new Set();qz.perm=null;qz.answered=false;renderQuiz()};$('#next').focus();
+  };
+  for(const b of opts)b.onclick=()=>{
+    if(qz.answered)return;const o=+b.dataset.o;
+    if(!multi){qz.sel=new Set([o]);finish();return}
+    qz.sel.has(o)?qz.sel.delete(o):qz.sel.add(o);b.classList.toggle('sel');$('#check').disabled=!qz.sel.size;
+  };
+  if(multi)$('#check').onclick=finish;
+}
+function renderResult(){
+  const s=cur,n=qz.order.length,pct=Math.round(qz.right/n*100);
+  s.updated=Date.now();saveSet(s);
+  const msg=pct>=90?'Super, das sitzt!':pct>=70?'Gut gemacht – fast alles drin.':pct>=50?'Schon ordentlich. Schau dir die Fehler nochmal an.':'Lies den Lernzettel nochmal und versuch es erneut.';
+  $('#v-quiz').innerHTML=`<div class="card"><div class="score"><div><div class="big">${pct}%</div><div class="note">${msg}</div><p class="muted">${qz.right} von ${n} richtig</p></div>
+  <div><b>Nach Themen</b>${Object.entries(qz.perSec).map(([k,[r,t]])=>`<div class="meter"><span>${esc(k)}</span><span style="text-align:right">${r}/${t}</span><div class="bar" style="grid-column:1/-1"><i style="width:${r/t*100}%"></i></div></div>`).join('')}</div></div>
+  <div class="btns">${qz.wrong.length?`<button class="btn hl" id="wrong">Nur Fehler wiederholen (${qz.wrong.length})</button>`:''}<button class="btn" id="again">Nochmal (neu gemischt)</button><button class="btn ghost" id="more">10 neue Fragen erstellen</button><button class="btn ghost" id="back">Zum Lernzettel</button></div>
+  <div id="moreErr" class="err hidden"></div></div>`;
+  $('#wrong')&&($('#wrong').onclick=()=>{startQuiz(qz.wrong);qz.setId=s.id;renderQuiz()});
+  $('#again').onclick=()=>{startQuiz();qz.setId=s.id;renderQuiz()};
+  $('#back').onclick=()=>show('sheet');
+  $('#more').onclick=async e=>{
+    if(!sample)return;e.target.disabled=true;e.target.textContent='Fragen werden erstellt …';
+    try{const nq=await makeQuestions(s,10,s.questions.map(q=>q.q));const start=s.questions.length;s.questions.push(...nq);s.updated=Date.now();await saveSet(s);
+      startQuiz(nq.map((_,i)=>start+i));qz.setId=s.id;renderQuiz()}
+    catch(err){e.target.disabled=false;e.target.textContent='10 neue Fragen erstellen';const m=$('#moreErr');m.textContent=err?.code==='rate_limited'?'Gerade zu viele Anfragen – gleich nochmal.':'Das hat nicht geklappt. Bitte nochmal versuchen.';m.classList.remove('hidden')}
+  };
+}
+function renderLib(){
+  const el=$('#lib');
+  if(!sets.length){el.innerHTML='<p class="muted">Noch keine Lernsets. Lade unter „Neu“ deine Notizen hoch.</p>';return}
+  el.innerHTML=sets.map(s=>{const st=Object.values(s.stats||{});const r=st.reduce((a,x)=>a+x[0],0),t=st.reduce((a,x)=>a+x[1],0);
+    return `<div style="display:flex;gap:6px"><button class="item" data-id="${esc(s.id)}"><span><b>${esc(s.title||'Lernzettel')}</b><br><small class="muted">Klasse ${esc(s.klasse)} · ${esc(s.fach)} · ${esc(s.niveau)}</small></span><small class="muted">${new Date(s.created).toLocaleDateString('de-DE')} · ${s.questions?.length||0} Fragen${t?` · ${Math.round(r/t*100)} % richtig`:''}</small></button><button class="x" data-del="${esc(s.id)}" aria-label="Löschen">×</button></div>`}).join('');
+}
+$('#lib').onclick=async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){if(d.dataset.confirm){await removeSet(d.dataset.del);if(cur?.id===d.dataset.del)cur=sets[0]||null;render()}else{d.dataset.confirm=1;d.textContent='Löschen?';d.style.font='600 13px Lexend';setTimeout(()=>{if(d.isConnected){delete d.dataset.confirm;d.textContent='×';d.style.font=''}},3000)}return}
+  const b=e.target.closest('.item');if(b){cur=sets.find(s=>s.id===b.dataset.id);qz=null;show('sheet')}
+};
+render();
+}
+</script>
+</body>
+</html>
