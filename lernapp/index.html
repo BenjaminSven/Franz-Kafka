@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lernzettel-App</title>
-<meta name="claude:search" content="Eine Lern-App für die Schule: Klasse, Fach und Niveau wählen, Notizen als PDF, Bild oder GoodNotes-Datei hochladen, daraus automatisch einen Lernzettel erstellen lassen und ihn in einem Quiz mit Multiple-Choice-Fragen üben. Sieht aus wie ein Blatt Kästchenpapier mit Textmarker. Auch Karteikarten-, Lernkarten- oder Quiz-App genannt.">
+<meta name="claude:search" content="Eine Lern-App für die Schule: Klasse, Fach und Niveau wählen, Notizen als PDF, Word-Dokument, Bild oder GoodNotes-Datei hochladen, daraus automatisch einen Lernzettel erstellen lassen und ihn in einem Quiz mit Multiple-Choice-Fragen üben. Sieht aus wie ein Blatt Kästchenpapier mit Textmarker. Auch Karteikarten-, Lernkarten- oder Quiz-App genannt.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +98,7 @@ details summary{cursor:pointer;font-weight:500;color:var(--blue);min-height:32px
 <div class="wrap">
 <header>
   <div><div class="note">Aus deinen Notizen wird …</div><h1>dein <mark>Lernzettel</mark> mit Quiz</h1></div>
+  <button class="btn ghost hidden" id="install">Als App installieren</button>
 </header>
 <nav id="nav" aria-label="Bereiche">
   <button data-v="start">Neu</button>
@@ -121,12 +123,19 @@ details summary{cursor:pointer;font-weight:500;color:var(--blue);min-height:32px
     <div class="drop" id="drop" role="button" tabindex="0" aria-label="Dateien auswählen oder hierher ziehen">
       <svg viewBox="0 0 86 86" aria-hidden="true"><rect x="16" y="10" width="46" height="60" rx="6" fill="var(--paper)" stroke="var(--blue)" stroke-width="3" transform="rotate(-8 39 40)"/><rect x="24" y="14" width="46" height="60" rx="6" fill="var(--paper)" stroke="var(--blue)" stroke-width="3"/><path d="M32 30h30M32 40h30M32 50h20" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><path d="M32 40h22" stroke="var(--hl)" stroke-width="7" stroke-linecap="round" opacity=".8"/><circle cx="64" cy="66" r="14" fill="var(--blue)"/><path d="M64 59v14M57 66l7-7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
       <strong>Dateien hierher ziehen oder tippen</strong>
-      <div class="muted" style="font-size:14px">PDF, Bilder (JPG/PNG) oder .goodnotes – mehrere auf einmal</div>
+      <div class="muted" style="font-size:14px">PDF, Word (.docx), Bilder (JPG/PNG) oder .goodnotes – mehrere auf einmal</div>
     </div>
-    <input type="file" id="fileIn" multiple accept=".pdf,.goodnotes,.zip,image/png,image/jpeg,image/webp" class="hidden">
+    <input type="file" id="fileIn" multiple accept=".pdf,.docx,.doc,.goodnotes,.zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp" class="hidden">
     <ul class="files" id="files"></ul>
     <details class="hint"><summary>So exportierst du aus GoodNotes</summary>
       <p>Notizbuch öffnen → Teilen-Symbol → <b>Exportieren</b> → <b>PDF</b> → „In Dateien sichern“. Die PDF hier hochladen. Handschrift wird automatisch gelesen. .goodnotes-Dateien gehen auch, darin werden aber nur eingefügte PDFs und Bilder erkannt – für Handschrift lieber als PDF exportieren.</p>
+      <p><b>Word:</b> .docx-Dateien werden direkt gelesen, auch eingefügte Bilder. Alte .doc-Dateien bitte in Word mit „Speichern unter → .docx“ umwandeln.</p>
+    </details>
+    <details class="hint"><summary>Als App auf iPad, Handy oder Computer nutzen</summary>
+      <p><b>iPad/iPhone:</b> Diese Seite in Safari öffnen → Teilen-Symbol → <b>„Zum Home-Bildschirm“</b>. Dann hast du ein App-Symbol und startest die Lern-App mit einem Tipp.</p>
+      <p><b>Android:</b> In Chrome öffnen → Menü ⋮ → <b>„Zum Startbildschirm hinzufügen“</b>.</p>
+      <p><b>Mac/Windows:</b> In der Claude-Desktop-App öffnen und oben auf <b>„Als App installieren“</b> tippen – sie bekommt ein eigenes Fenster und Symbol.</p>
+      <p>Deine Lernsets werden in deinem Claude-Konto gespeichert und sind auf allen Geräten da.</p>
     </details>
     <div class="btns"><button class="btn" id="go" disabled>Lernzettel &amp; Quiz erstellen</button></div>
     <div id="prog" class="hidden"><div class="bar"><i id="barI"></i></div><div id="progT" class="muted"></div></div>
@@ -233,14 +242,28 @@ async function goodnotesUnits(file,units){
   }
   if(!found)throw new Error(`In „${file.name}“ war nur Handschrift ohne lesbaren Inhalt. Bitte in GoodNotes als PDF exportieren (Teilen → Exportieren → PDF).`);
 }
+async function docxUnits(file,units){
+  await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+  const buf=await file.arrayBuffer();const imgs=[];
+  const {value:text}=await mammoth.extractRawText({arrayBuffer:buf});
+  try{await mammoth.convertToHtml({arrayBuffer:buf},{convertImage:mammoth.images.imgElement(async im=>{
+    if(/image\/(png|jpe?g|webp|gif)/.test(im.contentType)){const b64=await im.read('base64');if(b64.length>40000)imgs.push(b64ToBlob(b64,im.contentType))}return {src:''}})})}catch(e){}
+  const t=(text||'').trim();
+  if(t)units.push({label:file.name,img:null,text:t});
+  for(let i=0;i<imgs.length&&i<30;i++)await imgUnit(imgs[i],`${file.name} (Bild ${i+1})`,units);
+  if(!t&&!imgs.length)throw new Error(`„${file.name}“ ist leer.`);
+}
+function b64ToBlob(b64,type){const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Blob([u8],{type})}
 async function collect(){
   const units=[];
   for(const f of files){
     const n=f.name.toLowerCase();
     if(n.endsWith('.pdf')||f.type==='application/pdf')await pdfUnits(await f.arrayBuffer(),f.name,units);
+    else if(n.endsWith('.docx')){setProg(null,`Lese ${f.name} …`);await docxUnits(f,units)}
+    else if(n.endsWith('.doc'))throw new Error(`„${f.name}“ ist ein altes Word-Format. Bitte in Word öffnen und als .docx speichern.`);
     else if(n.endsWith('.goodnotes')||n.endsWith('.zip'))await goodnotesUnits(f,units);
     else if(f.type.startsWith('image/'))await imgUnit(f,f.name,units);
-    else throw new Error(`„${f.name}“ kann nicht gelesen werden. Erlaubt: PDF, JPG, PNG, .goodnotes.`);
+    else throw new Error(`„${f.name}“ kann nicht gelesen werden. Erlaubt: PDF, Word (.docx), JPG, PNG, .goodnotes.`);
   }
   return units;
 }
@@ -276,8 +299,9 @@ $('#go').onclick=async()=>{
     let lim={};try{lim=await sample.limits()||{}}catch(e){}
     const per=Math.max(1,Math.min(6,lim.maxImages||lim.images?.max||(typeof lim.images==='number'?lim.images:6)));
     const canImg=lim.images!==false;
-    const notes=[];const batches=[];
-    for(let i=0;i<units.length;i+=per)batches.push(units.slice(i,i+per));
+    const notes=units.filter(u=>!u.img).map(u=>`[${u.label}]\n${u.text}`);const batches=[];
+    const pics=units.filter(u=>u.img);
+    for(let i=0;i<pics.length;i+=per)batches.push(pics.slice(i,i+per));
     for(let b=0;b<batches.length;b++){
       const bt=batches[b];setProg(10+Math.round(60*b/batches.length),`Notizen werden gelesen … (${b+1}/${batches.length})`);
       const typed=bt.every(u=>u.text.length>400);
@@ -388,6 +412,24 @@ $('#lib').onclick=async e=>{
   const b=e.target.closest('.item');if(b){cur=sets.find(s=>s.id===b.dataset.id);qz=null;show('sheet')}
 };
 render();
+
+/* ---------- App-Installation ---------- */
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#2340c8';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.roundRect(58,40,140,176,14);g.fill();
+  g.strokeStyle='#dfe6f7';g.lineWidth=2;for(let x=58;x<=198;x+=14){g.beginPath();g.moveTo(x,40);g.lineTo(x,216);g.stroke()}for(let y=40;y<=216;y+=14){g.beginPath();g.moveTo(58,y);g.lineTo(198,y);g.stroke()}
+  g.fillStyle='rgba(255,228,92,.9)';g.fillRect(76,92,104,22);g.strokeStyle='#14193a';g.lineWidth=8;g.lineCap='round';
+  for(const [y,w] of [[72,90],[103,80],[140,100],[172,64]]){g.beginPath();g.moveTo(80,y);g.lineTo(80+w,y);g.stroke()}
+  return c.toDataURL('image/png')}
+(async()=>{
+  const desk=await claude.use('desktop');if(!desk)return;
+  if(desk.app?.dock){desk.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  const b=$('#install');
+  const offer=st=>{const open=st==='installed'&&desk.install.open;
+    if(open||st==='available'){b.textContent=open?'App öffnen':'Als App installieren';b.classList.remove('hidden')}else if(st!=='cancelled'&&st!=='opened')b.classList.add('hidden')};
+  b.onclick=()=>{const st=b.textContent==='App öffnen'?'open':'request';desk.install[st]().then(offer,()=>{})};
+  try{offer(await desk.install.state())}catch(e){}
+})();
 }
 </script>
 </body>
